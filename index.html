@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>1 多劑量、藥包機裸錠 線上測驗系統</title>
+<title>內湖門診藥局 - 新進人員線上測驗中心</title>
 <style>
   :root {
     --primary: #1e3a5f;
@@ -76,6 +76,39 @@
     box-shadow: 0 1px 3px rgba(0,0,0,0.04);
   }
   .hidden { display: none !important; }
+  .exam-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+  }
+  .exam-card {
+    background: #f8fafc;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .exam-card:hover {
+    border-color: var(--accent);
+    box-shadow: 0 4px 12px rgba(2,132,199,0.1);
+  }
+  .exam-card h3 { margin: 0 0 8px; color: var(--primary); font-size: 17px; }
+  .exam-meta { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 14px; }
+  .badge-tag {
+    display: inline-block;
+    background: #e0f2fe;
+    color: #0369a1;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-right: 6px;
+    margin-bottom: 6px;
+  }
   .rules-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -123,6 +156,15 @@
     font-size: 12px;
     font-weight: 600;
   }
+  .q-type {
+    background: #dbeafe;
+    color: #1e40af;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-left: 6px;
+  }
   .q-img-wrap {
     background: #0f172a;
     border-radius: 8px;
@@ -132,7 +174,7 @@
   }
   .q-img-wrap img {
     max-width: 100%;
-    max-height: 260px;
+    max-height: 280px;
     object-fit: contain;
     border-radius: 4px;
   }
@@ -140,8 +182,22 @@
     white-space: pre-wrap;
     font-size: 15px;
     line-height: 1.7;
-    margin-bottom: 8px;
+    margin-bottom: 10px;
   }
+  .opt-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+  .opt-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #f8fafc;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .opt-item:hover { background: #f1f5f9; border-color: var(--primary-light); }
+  .opt-item input { margin-top: 3px; cursor: pointer; }
   .blank-input {
     display: inline-block;
     min-width: 120px;
@@ -219,29 +275,39 @@
 <body>
 
 <div class="header">
-  <h1>1 多劑量、藥包機裸錠 線上測驗</h1>
+  <h1 id="headerTitle">內湖門診藥局 - 線上測驗中心</h1>
   <div class="header-right">
-    <div id="timerDisplay" class="timer-box hidden">剩餘時間：20:00</div>
+    <div id="timerDisplay" class="timer-box hidden">剩餘時間：00:00</div>
     <button id="btnOpenAdmin" class="btn btn-header">導師後台</button>
-    <button id="btnBackHome" class="btn btn-header hidden">返回首頁</button>
+    <button id="btnBackHub" class="btn btn-header hidden">返回考試列表</button>
   </div>
 </div>
 
 <div class="container">
-  <!-- 首頁 / 學員登入 -->
-  <section id="viewHome" class="card">
-    <h2 style="margin-top:0; color: var(--primary);">學員測驗說明與開始作答</h2>
+  <!-- 考試選擇首頁 (Hub) -->
+  <section id="viewHub" class="card">
+    <h2 style="margin-top:0; color: var(--primary);">請選擇要進行的測驗</h2>
+    <p style="font-size:14px; color:var(--muted); margin-top:4px;">所有測驗皆為限時作答，通過標準 80 分，禁止切換視窗或分頁（違規立即自動交卷）。</p>
+    <div class="exam-grid" id="examGrid"></div>
+  </section>
+
+  <!-- 單份考試說明與學員登入 -->
+  <section id="viewExamIntro" class="card hidden">
+    <h2 id="introTitle" style="margin-top:0; color: var(--primary);"></h2>
     <div class="rules-grid">
-      <div class="rule-item"><strong>題數與配題</strong>共 55 題（全部一頁）<br>藥包機裸錠 15 題／少用品項 5 題／常用品項 35 題</div>
-      <div class="rule-item"><strong>分數與及格</strong>滿分 100 分（平均配分）<br>通過條件：80 分</div>
-      <div class="rule-item"><strong>測驗時間</strong>限時 20 分鐘，時間到自動交卷</div>
+      <div class="rule-item"><strong>題數與配題</strong><span id="introPick"></span></div>
+      <div class="rule-item"><strong>分數與及格</strong>滿分 100 分（平均配分）<br>通過條件：<span id="introPass"></span> 分</div>
+      <div class="rule-item"><strong>測驗時間</strong>限時 <span id="introDuration"></span> 分鐘，時間到自動交卷</div>
       <div class="rule-item"><strong>視窗控制</strong>禁止切換至其他視窗或分頁<br>偵測違規將<strong>自動立即交卷</strong></div>
     </div>
     <div class="form-row">
       <label for="studentName">學員姓名 / 編號</label>
       <input type="text" id="studentName" placeholder="請輸入您的姓名或學號" />
     </div>
-    <button id="btnStartExam" class="btn btn-primary" style="font-size:16px; padding:11px 24px;">開始測驗</button>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <button id="btnStartExam" class="btn btn-primary" style="font-size:16px; padding:11px 24px;">開始測驗</button>
+      <button id="btnCancelIntro" class="btn btn-outline">重選考試</button>
+    </div>
     <p id="homeError" style="color:var(--danger); font-size:14px; margin-top:10px;" class="hidden"></p>
   </section>
 
@@ -249,7 +315,7 @@
   <section id="viewExam" class="hidden">
     <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
       <div>
-        <strong id="examStudentLabel"></strong>｜共 <span id="examTotalQ">55</span> 題（已作答：<span id="examAnswered">0</span> 題）
+        <strong id="examStudentLabel"></strong>｜共 <span id="examTotalQ">0</span> 題（已作答：<span id="examAnswered">0</span> 題）
       </div>
       <button id="btnSubmitExam" class="btn btn-accent">交卷</button>
     </div>
@@ -273,8 +339,9 @@
           <div id="resultPassBadge"></div>
         </div>
       </div>
-      <div style="margin-top:16px;">
-        <button id="btnRetry" class="btn btn-primary">重新測驗</button>
+      <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;">
+        <button id="btnRetry" class="btn btn-primary">再測一次</button>
+        <button id="btnResultToHub" class="btn btn-outline">返回考試列表</button>
       </div>
     </div>
     <h3 style="color:var(--primary);">作答紀錄與標準答案</h3>
@@ -284,7 +351,7 @@
   <!-- 導師後台 -->
   <section id="viewAdmin" class="hidden card">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-      <h2 style="margin:0; color:var(--primary);">導師後台 — 學員作答紀錄</h2>
+      <h2 style="margin:0; color:var(--primary);">導師後台 — 全部考試作答紀錄</h2>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button id="btnChangePwd" class="btn btn-outline">修改後台密碼</button>
         <button id="btnExportCsv" class="btn btn-primary">匯出 CSV</button>
@@ -292,15 +359,22 @@
       </div>
     </div>
     <div class="admin-toolbar" style="margin-top:16px;">
-      <input type="text" id="adminSearch" placeholder="搜尋學員姓名..." style="padding:8px 12px; border:1px solid var(--border); border-radius:6px; width:240px;" />
+      <select id="adminExamFilter" style="padding:8px 12px; border:1px solid var(--border); border-radius:6px;">
+        <option value="all">全部考試</option>
+        <option value="exam1">1 多劑量、藥包機裸錠</option>
+        <option value="exam2">2 A~M排裝藥品資訊</option>
+        <option value="exam3">3 N~Z排裝藥品資訊</option>
+      </select>
+      <input type="text" id="adminSearch" placeholder="搜尋學員姓名..." style="padding:8px 12px; border:1px solid var(--border); border-radius:6px; width:220px;" />
       <span id="adminSummary" style="font-size:14px; color:var(--muted);"></span>
     </div>
     <div style="overflow-x:auto;">
       <table>
         <thead>
           <tr>
+            <th>考試名稱</th>
             <th>學員姓名</th>
-            <th>作答次數</th>
+            <th>次數</th>
             <th>本次日期時間</th>
             <th>作答時間</th>
             <th>答對 / 總題數</th>
@@ -330,24 +404,16 @@
 </div>
 
 <script>
-// 完整 120 題題庫（已移除未對應題目與測試/調劑流程題）
-const QUESTION_BANK = [{"id": 4, "category": "少用品項", "prompt": "ADEMPAS FC TAB小劑量 [____] MG；大劑量 [____] MG", "answers": ["2", "2.5"], "image": ""}, {"id": 5, "category": "常用品項", "prompt": "BRILINTA FC TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["60", "90"], "image": ""}, {"id": 6, "category": "常用品項", "prompt": "CONST K ER TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["750", "1500"], "image": ""}, {"id": 7, "category": "常用品項", "prompt": "CRESTOR FC TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["10", "20"], "image": ""}, {"id": 8, "category": "少用品項", "prompt": "DUPIXENT INJ 小劑量 [____] MG；大劑量 [____] MG", "answers": ["200", "300"], "image": ""}, {"id": 9, "category": "少用品項", "prompt": "EFIENT FC TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["3.75", "5"], "image": ""}, {"id": 10, "category": "常用品項", "prompt": "EXNORTAN FC TAB 5 MG/?MG 小劑量 [____] MG；大劑量 [____] MG", "answers": ["80", "160"], "image": ""}, {"id": 11, "category": "少用品項", "prompt": "FIRMAGON INJ 小劑量 [____] MG；大劑量 [____] MG", "answers": ["80", "120"], "image": ""}, {"id": 12, "category": "少用品項", "prompt": "INLYTA FC TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["1", "5"], "image": ""}, {"id": 13, "category": "少用品項", "prompt": "JAKAVI TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["5", "15"], "image": ""}, {"id": 14, "category": "常用品項", "prompt": "LATUDA TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["40", "80"], "image": ""}, {"id": 15, "category": "少用品項", "prompt": "LONSURF TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["15", "20"], "image": ""}, {"id": 16, "category": "少用品項", "prompt": "OLUMIANT FC TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["2", "4"], "image": ""}, {"id": 17, "category": "少用品項", "prompt": "ORENCIA INJ 小劑量FOR SUBQ [____] MG；大劑量 FOR IV INF [____] MG", "answers": ["125", "250"], "image": ""}, {"id": 18, "category": "常用品項", "prompt": "SEROQUEL FC TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["25", "200"], "image": ""}, {"id": 19, "category": "少用品項", "prompt": "SPRYCEL FC TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["20", "50"], "image": ""}, {"id": 20, "category": "少用品項", "prompt": "TAMOS CAP 小劑量 [____] MG；大劑量 [____] MG", "answers": ["20", "100"], "image": ""}, {"id": 21, "category": "少用品項", "prompt": "TEMODAL CAP 小劑量 [____] MG；大劑量 [____] MG", "answers": ["20", "100"], "image": ""}, {"id": 22, "category": "常用品項", "prompt": "VIAGRA OD/FC TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["50", "100"], "image": ""}, {"id": 23, "category": "少用品項", "prompt": "INVEGA INJ 小劑量 [____] MG； [____] MG； [____] MG；大劑量 [____] MG", "answers": ["100", "150", "350", "525"], "image": ""}, {"id": 24, "category": "少用品項", "prompt": "METHYDUR SR CAP 小劑量 [____] MG； [____] MG；大劑量 [____] MG", "answers": ["22", "33", "44"], "image": ""}, {"id": 25, "category": "少用品項", "prompt": "UPTRAVI FC TAB 共三種劑量\n [____] MG\n； [____] MG\n；\n [____] MG", "answers": ["200", "600", "800"], "image": ""}, {"id": 26, "category": "常用品項", "prompt": "ABILIFY TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["5", "30"], "image": ""}, {"id": 27, "category": "常用品項", "prompt": "ADVAGRAF PR HARD CAP 小劑量 [____] MG；大劑量 [____] MG", "answers": ["1", "5"], "image": ""}, {"id": 28, "category": "常用品項", "prompt": "BARACLUDE TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["0.5", "1"], "image": ""}, {"id": 29, "category": "常用品項", "prompt": "BETMIGA 小劑量 [____] MG；大劑量 [____] MG", "answers": ["25", "50"], "image": ""}, {"id": 30, "category": "常用品項", "prompt": "CERTICAN TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["0.25", "0.5"], "image": ""}, {"id": 32, "category": "常用品項", "prompt": "CRESTOR FC TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["10", "20"], "image": ""}, {"id": 33, "category": "常用品項", "prompt": "DEPAKINE TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["200", "500"], "image": ""}, {"id": 34, "category": "常用品項", "prompt": "DILATREND TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["6.25", "25"], "image": ""}, {"id": 35, "category": "常用品項", "prompt": "DOXABEN TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["2", "4"], "image": ""}, {"id": 36, "category": "常用品項", "prompt": "EFFEXOR XR CAP 小劑量 [____] MG；大劑量 [____] MG", "answers": ["37.5", "75"], "image": ""}, {"id": 37, "category": "常用品項", "prompt": "ELIQUIS FC TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["2.5", "5"], "image": ""}, {"id": 38, "category": "常用品項", "prompt": "ENTRESTO FC TAB 小劑量 [____] MG； [____] MG；大劑量 [____] MG", "answers": ["50", "100", "200"], "image": ""}, {"id": 39, "category": "常用品項", "prompt": "EPINE FC TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["25", "300"], "image": ""}, {"id": 40, "category": "常用品項", "prompt": "EXELON PATCH 小劑量 [____] ；大劑量 [____]", "answers": ["5", "10"], "image": ""}, {"id": 41, "category": "少用品項", "prompt": "FILGRASTIM INJ 小劑量 [____] MCG；大劑量 [____] MCG", "answers": ["75", "300"], "image": ""}, {"id": 42, "category": "常用品項", "prompt": "FYCOMPA FC TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["2", "4"], "image": ""}, {"id": 43, "category": "常用品項", "prompt": "GIOTRIF FC TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["30", "40"], "image": ""}, {"id": 44, "category": "常用品項", "prompt": "GLUCOPHAGE TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["500", "850"], "image": ""}, {"id": 45, "category": "少用品項", "prompt": "IBRANCE CAP 小劑量 [____] MG；大劑量 [____] MG", "answers": ["100", "125"], "image": ""}, {"id": 46, "category": "常用品項", "prompt": "LENVIMA CAP 小劑量 [____] MG；大劑量 [____] MG", "answers": ["4", "10"], "image": ""}, {"id": 47, "category": "常用品項", "prompt": "LEUPLIN DEPOT INJ 小劑量 [____] MG；大劑量 [____] MG", "answers": ["3.75", "11.25"], "image": ""}, {"id": 48, "category": "常用品項", "prompt": "LIXIANA FC TAB 小劑量 [____] MG； [____] MG；大劑量 [____] MG", "answers": ["15", "30", "60"], "image": ""}, {"id": 49, "category": "常用品項", "prompt": "MIRAPEX PR TAB 小劑量 [____] MG 大劑量 [____] MG", "answers": ["0.375", "1.5"], "image": ""}, {"id": 50, "category": "常用品項", "prompt": "MYFORTIC GR TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["180", "360"], "image": ""}, {"id": 51, "category": "常用品項", "prompt": "NESP INJ 小劑量 [____] MCG/0.5 ML；大劑量 [____] MCG/0.5 ML", "answers": ["20", "60"], "image": ""}, {"id": 52, "category": "常用品項", "prompt": "PRADAXA CAP 小劑量 [____] MG；大劑量 [____] MG", "answers": ["110", "150"], "image": ""}, {"id": 53, "category": "常用品項", "prompt": "ROTY FC TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["5", "10"], "image": ""}, {"id": 54, "category": "常用品項", "prompt": "SANDIMMUN NEORAL CAP 小劑量 [____] MG；大劑量 [____] MG", "answers": ["25", "100"], "image": ""}, {"id": 55, "category": "少用品項", "prompt": "SANDOSTATIN LAR MICRO INJ 小劑量 [____] MG；大劑量 [____] MG", "answers": ["20", "30"], "image": ""}, {"id": 56, "category": "常用品項", "prompt": "STILNOX TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["6.25", "10"], "image": ""}, {"id": 57, "category": "常用品項", "prompt": "SUZIN CAP 小劑量 [____] MG；大劑量 [____] MG", "answers": ["5", "10"], "image": ""}, {"id": 58, "category": "少用品項", "prompt": "TARCEVA FC TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["100", "150"], "image": ""}, {"id": 59, "category": "常用品項", "prompt": "TASIGNA CAP 小劑量 [____] MG；大劑量 [____] MG", "answers": ["150", "200"], "image": ""}, {"id": 60, "category": "常用品項", "prompt": "TOPAMAX CAP/TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["25", "100"], "image": ""}, {"id": 61, "category": "常用品項", "prompt": "SERETIDE EVOHALER 小劑量 [____] MG；大劑量 [____] MG", "answers": ["125", "250"], "image": ""}, {"id": 62, "category": "常用品項", "prompt": "SMOKQUIT\nTDDS\n小劑量 [____] ；大劑量 [____]", "answers": ["20", "30"], "image": ""}, {"id": 63, "category": "常用品項", "prompt": "SINGULAIR TAB 小劑量 [____] MG； [____] MG；大劑量 [____] MG", "answers": ["4", "5", "10"], "image": ""}, {"id": 64, "category": "常用品項", "prompt": "ZOLADEX DEPOT INJ 小劑量 [____] MG；大劑量 [____] MG", "answers": ["3.6", "10.8"], "image": ""}, {"id": 65, "category": "常用品項", "prompt": "EXELON CAP 小劑量 [____] MG； [____] MG；大劑量 [____] MG", "answers": ["1.5", "3", "4.5"], "image": ""}, {"id": 66, "category": "常用品項", "prompt": "PROGRAF CAP 小劑量 [____] MG； [____] MG；大劑量 [____] MG", "answers": ["0.5", "1", "5"], "image": ""}, {"id": 67, "category": "常用品項", "prompt": "REQUIP FC TAB 小劑量 [____] MG； [____] MG；大劑量 [____] MG", "answers": ["0.25", "2", "8"], "image": ""}, {"id": 68, "category": "少用品項", "prompt": "REVLIMID CAP 小劑量 [____] MG； [____] MG； [____] MG；大劑量 [____] MG", "answers": ["5", "10", "15", "25"], "image": ""}, {"id": 69, "category": "常用品項", "prompt": "XARELTO FC TAB 小劑量 [____] MG； [____] MG；大劑量 [____] MG", "answers": ["2.5", "10", "15"], "image": ""}, {"id": 70, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：白色圓錠，一面有一字刻痕及「PL」、「T03」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["MIDORINE TAB 2.5 MG"], "image": "images/1de1e4ca222f026c0c35dffdcbd5ed11.jpg"}, {"id": 71, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：白色圓錠，一面有S.D，一面有十字刻痕。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["METISONE TAB 4 MG"], "image": "images/e45fa6ca3e5e7513b7e08b57d9999c5e.jpg"}, {"id": 72, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：白色圓形錠，一面有「VPC 445」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["MAGNESIUM OXIDE TAB 250 MG"], "image": "images/21da7f4d4282c18cde204f65fb787e3e.jpg"}, {"id": 73, "category": "藥包機裸錠", "prompt": "此藥品為 [____] TAB 200 MG/50 MG\n藥品外觀：淡紅色、圓形錠，上有十字刻痕及ROCHE字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["MADOPAR"], "image": "images/f5bdd924921e58c26704a1a888fa3051.jpg"}, {"id": 74, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：紅色膠囊，上有G-3892字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["CLINDAMYCIN CAP 300 MG"], "image": "images/f3bc5900077102cdbe2b453108060476.jpg"}, {"id": 75, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：米黃/咖啡色膠囊，膠囊帽及膠囊身皆印有「Peili」、「C01」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["ERYTHROMYCIN CAP 250 MG"], "image": "images/ee0dcace233f8bb42f486bc391fd6d66.jpg"}, {"id": 76, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：黃色膠囊，膠囊帽及膠囊身皆印有公司標記及「C102」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["CEFICIN CAP 100 MG"], "image": "images/4a9a3052070fbf10a5c6f4cd0d9198aa.jpg"}, {"id": 77, "category": "藥包機裸錠", "prompt": "此藥品為 [____] SUBCARBONATE TAB [____] \n藥品外觀：白色圓錠，一面有「GCPC 0203」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["BISMUTH", "324 MG"], "image": "images/9cd34d4ed573dc60f6170e484af781b8.jpg"}, {"id": 78, "category": "藥包機裸錠", "prompt": "此藥品為 [____] - [____] TAB [____] \n藥品外觀：綠色圓錠，一面有十字刻痕。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["BININ", "U", "5 MG"], "image": "images/70d1ec3c30de8efeae24346f7083f635.jpg"}, {"id": 79, "category": "藥包機裸錠", "prompt": "此藥品為 [____] TAB\n藥品外觀：橘紅色圓錠。\n成分：CAFFEINE ANHYDROUS; CHLORPHENIRAMINE MALEATE; MECLIZINE HCL; PYRIDOXINE HCL\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["BET"], "image": "images/0ef70ca2a3b451934d8981c8e99f9935.jpg"}, {"id": 80, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：棕色圓形膜衣錠。\n主成份：PHENAZOPYRIDINE HCL\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["UROGEN FC TAB 50 MG"], "image": "images/5459875a94da40a1e66d1078639cf041.jpg"}, {"id": 81, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：白色雙凸圓形糖衣錠。\n主成份：METRONIDAZOLE\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["TRICON TAB 250 MG"], "image": "images/895f7ced93ae055126fdd46d8fa8b8d4.jpg"}, {"id": 82, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：橘色/黃色膠囊。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["TRANSAMIN CAP 250 MG"], "image": "images/a20504048e6a620ea90f95effa24e244.jpg"}, {"id": 83, "category": "藥包機裸錠", "prompt": "此藥品為 [____] TAB 175 MG/350 MG\n藥品外觀：淡橘色圓形錠，一面刻有三角形及圓形標誌，另一面有一字刻痕。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["TONFUL"], "image": "images/b367e1c869b1b6bf51cb40f3fee0cd36.jpg"}, {"id": 84, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：土黃色圓錠，一面有一字刻痕。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["THROUGH TAB 20 MG"], "image": "images/7f4c767d1934af5aa12dd0e625fc29c6.jpg"}, {"id": 85, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：黃色/橘色膠囊，膠囊帽及身皆印有「KJ 189」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["TENTON CAP 25 MG"], "image": "images/75122bb83a221a9f59833ca246701e28.jpg"}, {"id": 86, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：白色圓錠上有一字刻痕，及「TTY｜SF」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["SULFIN TAB 100 MG"], "image": "images/7c22504720e2a84607fbed9398a3968c.jpg"}, {"id": 87, "category": "藥包機裸錠", "prompt": "此藥品為 [____] TAB 100 MG/25 MG/200 MG\n藥品外觀：紅棕色橢圓錠，一面有「LCE 100」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["STALEVO"], "image": "images/fb12228d8b099f62f0d602e4d14a4434.jpg"}, {"id": 88, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：白色圓形錠，一面有一字刻痕，另一面有「SC」、「S02」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["SPIRONOLACTONE TAB 25 MG"], "image": "images/a61cb0ae0595438cbd367dcfac0f89fc.jpg"}, {"id": 89, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：白色圓錠，一面有一字刻痕及「PLC」、「5mg」字樣。\n(答案範例：CRESTOR TAB 10 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["SALICRET TAB 5 MG|Salicret tab 5mg"], "image": "images/879b1e8fffccb70e31a01a74ab34e5bf.jpg"}, {"id": 90, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：白色圓錠，一面刻有「SAL」，另一面有「5」的字樣。\n(答案範例：CRESTOR TAB 10 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["SALAGEN TAB 5 MG"], "image": "images/55c7241ac1b31b91bb73aba5b98113ad.jpg"}, {"id": 91, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：黃橙色，橢圓形錠，一面有ST，一面有344字樣。\n(答案範例：CRESTOR TAB 10 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["SALAZINE TAB 500 MG"], "image": "images/6a099a766ff2fd28d87bb61525666247.jpg"}, {"id": 92, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：白色圓錠，一面有「ROWA-P」字樣。\n(答案範例：CRESTOR TAB 10 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["ROWAPRAXIN  TAB 10 MG|ROWAPRAXIN TAB 10MG"], "image": "images/4feddc0b0dd41d272440e067246dd5e2.jpg"}, {"id": 93, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：橘色長橢圓錠，一面有一字刻痕及「RIS 2」的字樣。\n(答案範例：CRESTOR TAB 10 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["RISPERDAL TAB 2 MG"], "image": "images/89bc857035c8dee81f6c89ed3f4e45ae.jpg"}, {"id": 94, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：白色圓錠上有「347」字樣。\n(答案範例：CRESTOR TAB 10 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["RINDERON TAB 0.5 MG"], "image": "images/7c97bcd66e7155cf5d92a79d19d9a521.jpg"}, {"id": 95, "category": "藥包機裸錠", "prompt": "此藥品為 [____] TAB\n藥品外觀：橘色圓錠上有「GCPC｜001」字樣。\n複方：ACETAMINOPHEN; CAFFEINE ANHYDROUS; CHLORPHENIRAMINE MALEATE DL-; PHENYLEPHRINE HCL\n(答案範例：CRESTOR TAB 10 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["RHIN"], "image": "images/b68dbac759c45d40b7003d6904984918.jpg"}, {"id": 96, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：淺藍色圓錠，一面有一字刻痕，一面有「PROVERA」、「5」字樣。\n(答案範例：CRESTOR TAB 10 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["PROVERA TAB 5 MG"], "image": "images/779c5c1b189991cccb7fe15c6c4017ec.jpg"}, {"id": 97, "category": "藥包機裸錠", "prompt": "此藥品為 [____] CAP 500000 UNIT\n藥品外觀：粉紅色/深紅色膠囊上有「YSP」及「NYC」字樣。\n(答案範例：CRESTOR TAB 10 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)\n(英文不區分大小寫, 忽略空白)", "answers": ["NYSTATIN"], "image": "images/c7214cf8d03188248ba2bdd3af91ea6d.jpg"}, {"id": 98, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：白色圓錠，一面有「GCPC」、「1407」字樣，另一面有人人製藥商標。\n(答案範例：CRESTOR TAB 10 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["NEWMAZOLE TAB 10 MG"], "image": "images/c76662a94e3d3f1bb9f3154b7714346b.jpg"}, {"id": 99, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：白色膠囊，上有藍色Neurontin 100 mg及PD字樣。\n(答案範例：CRESTOR TAB 10 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["NEURONTIN CAP 100 MG"], "image": "images/2def313a0e08f546c6fd9239857ae54b.jpg"}, {"id": 100, "category": "藥包機裸錠", "prompt": "此藥品為 [____] ER TAB [____] (10 mEq)\n藥品外觀：黃色橢圓形緩釋錠，一面有「P10」字樣。\n(答案範例：CRESTOR TAB 10 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["CONST K", "750 MG"], "image": "images/27ae4cbfd59be44ca0626e419ba29921.png"}, {"id": 101, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：白色圓錠，一面有「LO」，一面有「B」的字樣。\n(答案範例：CRESTOR TAB 10 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["BEFON TAB 5 MG"], "image": "images/8ab353c4d9c79b0be04326f4eb62cce2.png"}, {"id": 102, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：白色雙凸圓錠。\n衛福部核准適應症：解除脹氣、緩解氣脹相關症狀。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["KASCOAL TAB 40 MG"], "image": "images/79cd2970433c31247d4d1e60e98fc4f5.png"}, {"id": 103, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：白色橢圓錠，一面刻有「Sinphar」字樣，另一面有一字刻痕。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["LACTAM TAB 500 MG"], "image": "images/94fd86ab19172c80b665fc378f4bad7c.png"}, {"id": 104, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：白色圓錠，一面有刻痕及「UL」字樣，另一面有「031」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["LIDIN TAB 300 MG"], "image": "images/d515ba99cc87726d4d1c52428d185386.png"}, {"id": 105, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：白色圓錠上有「095」字樣\n(答案範例：CRESTOR TAB 10 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["NOVAMIN TAB 5 MG"], "image": "images/d8f563a391d5e20ac2b79a32e8d6cec3.jpg"}, {"id": 106, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：綠/灰色膠囊。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["LOPEDIN CAP 2 MG"], "image": "images/07ed9063a74c3cc1cad27d6b814d6c54.png"}, {"id": 107, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：白色圓錠，一面有「人人」字樣，一面有一字刻痕。\n(答案範例：CRESTOR TAB 10 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["ACETAZOLAMIDE TAB 250 MG"], "image": "images/adfbb8bb95d20c9ebffa82c4e1f031d6.png"}, {"id": 108, "category": "藥包機裸錠", "prompt": "此藥品為 [____] EC CAP [____] \n藥品外觀：藍色/透明棕色膠囊，上有DEC字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["DOXYMYCIN", "100 MG"], "image": "images/5768a1a8aea9c06cfa60e615507b6aba.png"}, {"id": 109, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：白色雙凸圓錠，一面刻有「GS」、「11E」，另一面有「50」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["ELTROXIN TAB 0.05 MG"], "image": "images/081ff46ee9eba4d80403ae9542c58568.png"}, {"id": 110, "category": "藥包機裸錠", "prompt": "此藥品為 [____] FC TAB [____] \n藥品外觀：粉紅色圓錠，一面有「S」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["ESTROMON", "0.625 MG"], "image": "images/ab6007171112959b89120de80fe0b57a.png"}, {"id": 111, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：白色膠囊，膠囊帽上有「EVO 30」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["EVOXAC CAP 30 MG"], "image": "images/c9fde4ef5c686774655b6b54b1f37ed8.png"}, {"id": 112, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：白色/紅色膠囊，上有「YSP」、「 GSC」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["GLUSTRONG CAP 250 MG"], "image": "images/980b55238089e8e0fc7fdc3c262573f9.png"}, {"id": 113, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：黃色圓形錠，一面有「EX︱1」的字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["GLYCOPYRODYN TAB 1 MG"], "image": "images/20d147f680eef75b0ea8f1be2884900a.png"}, {"id": 114, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：草綠色圓錠，一面有「WD」，另一面有一字刻痕及「H」、「D」的字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["HODRIN TAB 1.5 MG"], "image": "images/4e1e569721fbd6f088fc628a1f0adde2.png"}, {"id": 115, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：白色橢圓錠，一面有剝痕，另一面中間有「0.1」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["PMS-DESMOPRESSIN TAB 0.1 MG"], "image": "images/89c6ce2e578e7ebc015ff959d4bc4e4b.png"}, {"id": 117, "category": "藥包機裸錠", "prompt": "此藥品為 [____] TAB 175 MG/350 MG/32MG\n藥品外觀：橘色圓形錠劑，一面有一字刻痕，另一面刻有「Y.P 729」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["CARICALM"], "image": "images/afc4adfb7437d430b045814e6f94392a.png"}, {"id": 118, "category": "藥包機裸錠", "prompt": "此藥品為 [____] - [____] /ACET TAB 37.5 MG/325 MG\n藥品外觀：黃色橢圓錠，一面刻有「APO」，另一面有「37.5-325」的字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["APO", "TRAMADOL"], "image": "images/cf3f48437ded8d90b8fb5d06fc1e7880.png"}, {"id": 119, "category": "藥包機裸錠", "prompt": "此藥品為 [____] TAB [____] (B.H.L.)\n藥品外觀：白色圓錠，一面有「BHL 2」的字樣，另一面有一字刻痕。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["BENZHEXOL", "2 MG"], "image": "images/01d1cebb2eeb3d7f0ae8ca9016a83b80.png"}, {"id": 120, "category": "藥包機裸錠", "prompt": "此藥品為 [____] ER TAB [____] (20 mEq)\n藥品外觀：白色至米白色橢圓形緩釋錠，一面有「P20」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["CONST K", "1500 MG"], "image": "images/79d29e67cfdce786e5c31a4ddf3caffc.png"}, {"id": 121, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：黑色/灰色膠囊，膠囊帽與身上皆印有「MENARINI 30」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["DALMADORM CAP 30 MG"], "image": "images/1054c1bf33aed2d2aa8c7b20d332e9a1.png"}, {"id": 122, "category": "藥包機裸錠", "prompt": "此藥品為 [____] (MINIRIN)\n藥品外觀：白色橢圓錠，一面有剝痕，另一面下方有「0.1」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["DDAVP TAB 0.1 MG"], "image": "images/b7e033c368ab8fe4c365ef8c8d032462.png"}, {"id": 123, "category": "藥包機裸錠", "prompt": "此藥品為 [____] \n藥品外觀：白色/鮮紅橙之膠囊，上有「PARKE」、「DAVIS」、「P-D」、「100」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["DILANTIN CAP 100 MG"], "image": "images/d18d4192c8dbadcc8bdc3dee4ed319dc.png"}, {"id": 124, "category": "藥包機裸錠", "prompt": "此藥品為 [____] MALEATE TAB 0.2 MG\n藥品外觀：白色圓錠，一面上有「I｜H」，另一面上有「JCP」的字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["ERGOMETRINE"], "image": "images/3af4a05f047a6293dbb83d89ca20be23.png"}, {"id": 126, "category": "藥包機裸錠", "prompt": "此藥品為 [____] - [____] EC TAB\n藥品外觀：黃色圓錠，一面有「NK」，另一面有「C」的刻痕。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["BROEN", "C"], "image": "images/40811d93e9c547f55590660eae923ac9.png"}];
+const EXAMS = {"exam1": {"id": "exam1", "title": "1 多劑量、藥包機裸錠", "subtitle": "藥包機裸錠 15 題／少用品項 5 題／常用品項 35 題", "durationMin": 20, "passScore": 80, "totalPick": 55, "rules": [{"mode": "category_type", "category": "藥包機裸錠", "type": "fill", "count": 15}, {"mode": "category_type", "category": "少用品項", "type": "fill", "count": 5}, {"mode": "category_type", "category": "常用品項", "type": "fill", "count": 35}], "questions": [{"id": 4, "category": "少用品項", "type": "fill", "prompt": "ADEMPAS FC TAB小劑量 [____] MG；大劑量 [____] MG", "answers": ["2", "2.5"], "options": [], "image": ""}, {"id": 5, "category": "常用品項", "type": "fill", "prompt": "BRILINTA FC TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["60", "90"], "options": [], "image": ""}, {"id": 6, "category": "常用品項", "type": "fill", "prompt": "CONST K ER TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["750", "1500"], "options": [], "image": ""}, {"id": 7, "category": "常用品項", "type": "fill", "prompt": "CRESTOR FC TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["10", "20"], "options": [], "image": ""}, {"id": 8, "category": "少用品項", "type": "fill", "prompt": "DUPIXENT INJ 小劑量 [____] MG；大劑量 [____] MG", "answers": ["200", "300"], "options": [], "image": ""}, {"id": 9, "category": "少用品項", "type": "fill", "prompt": "EFIENT FC TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["3.75", "5"], "options": [], "image": ""}, {"id": 10, "category": "常用品項", "type": "fill", "prompt": "EXNORTAN FC TAB 5 MG/?MG 小劑量 [____] MG；大劑量 [____] MG", "answers": ["80", "160"], "options": [], "image": ""}, {"id": 11, "category": "少用品項", "type": "fill", "prompt": "FIRMAGON INJ 小劑量 [____] MG；大劑量 [____] MG", "answers": ["80", "120"], "options": [], "image": ""}, {"id": 12, "category": "少用品項", "type": "fill", "prompt": "INLYTA FC TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["1", "5"], "options": [], "image": ""}, {"id": 13, "category": "少用品項", "type": "fill", "prompt": "JAKAVI TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["5", "15"], "options": [], "image": ""}, {"id": 14, "category": "常用品項", "type": "fill", "prompt": "LATUDA TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["40", "80"], "options": [], "image": ""}, {"id": 15, "category": "少用品項", "type": "fill", "prompt": "LONSURF TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["15", "20"], "options": [], "image": ""}, {"id": 16, "category": "少用品項", "type": "fill", "prompt": "OLUMIANT FC TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["2", "4"], "options": [], "image": ""}, {"id": 17, "category": "少用品項", "type": "fill", "prompt": "ORENCIA INJ 小劑量FOR SUBQ [____] MG；大劑量 FOR IV INF [____] MG", "answers": ["125", "250"], "options": [], "image": ""}, {"id": 18, "category": "常用品項", "type": "fill", "prompt": "SEROQUEL FC TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["25", "200"], "options": [], "image": ""}, {"id": 19, "category": "少用品項", "type": "fill", "prompt": "SPRYCEL FC TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["20", "50"], "options": [], "image": ""}, {"id": 20, "category": "少用品項", "type": "fill", "prompt": "TAMOS CAP 小劑量 [____] MG；大劑量 [____] MG", "answers": ["20", "100"], "options": [], "image": ""}, {"id": 21, "category": "少用品項", "type": "fill", "prompt": "TEMODAL CAP 小劑量 [____] MG；大劑量 [____] MG", "answers": ["20", "100"], "options": [], "image": ""}, {"id": 22, "category": "常用品項", "type": "fill", "prompt": "VIAGRA OD/FC TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["50", "100"], "options": [], "image": ""}, {"id": 23, "category": "少用品項", "type": "fill", "prompt": "INVEGA INJ 小劑量 [____] MG； [____] MG； [____] MG；大劑量 [____] MG", "answers": ["100", "150", "350", "525"], "options": [], "image": ""}, {"id": 24, "category": "少用品項", "type": "fill", "prompt": "METHYDUR SR CAP 小劑量 [____] MG； [____] MG；大劑量 [____] MG", "answers": ["22", "33", "44"], "options": [], "image": ""}, {"id": 25, "category": "少用品項", "type": "fill", "prompt": "UPTRAVI FC TAB 共三種劑量\n [____] MG\n； [____] MG\n；\n [____] MG", "answers": ["200", "600", "800"], "options": [], "image": ""}, {"id": 26, "category": "常用品項", "type": "fill", "prompt": "ABILIFY TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["5", "30"], "options": [], "image": ""}, {"id": 27, "category": "常用品項", "type": "fill", "prompt": "ADVAGRAF PR HARD CAP 小劑量 [____] MG；大劑量 [____] MG", "answers": ["1", "5"], "options": [], "image": ""}, {"id": 28, "category": "常用品項", "type": "fill", "prompt": "BARACLUDE TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["0.5", "1"], "options": [], "image": ""}, {"id": 29, "category": "常用品項", "type": "fill", "prompt": "BETMIGA 小劑量 [____] MG；大劑量 [____] MG", "answers": ["25", "50"], "options": [], "image": ""}, {"id": 30, "category": "常用品項", "type": "fill", "prompt": "CERTICAN TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["0.25", "0.5"], "options": [], "image": ""}, {"id": 32, "category": "常用品項", "type": "fill", "prompt": "CRESTOR FC TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["10", "20"], "options": [], "image": ""}, {"id": 33, "category": "常用品項", "type": "fill", "prompt": "DEPAKINE TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["200", "500"], "options": [], "image": ""}, {"id": 34, "category": "常用品項", "type": "fill", "prompt": "DILATREND TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["6.25", "25"], "options": [], "image": ""}, {"id": 35, "category": "常用品項", "type": "fill", "prompt": "DOXABEN TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["2", "4"], "options": [], "image": ""}, {"id": 36, "category": "常用品項", "type": "fill", "prompt": "EFFEXOR XR CAP 小劑量 [____] MG；大劑量 [____] MG", "answers": ["37.5", "75"], "options": [], "image": ""}, {"id": 37, "category": "常用品項", "type": "fill", "prompt": "ELIQUIS FC TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["2.5", "5"], "options": [], "image": ""}, {"id": 38, "category": "常用品項", "type": "fill", "prompt": "ENTRESTO FC TAB 小劑量 [____] MG； [____] MG；大劑量 [____] MG", "answers": ["50", "100", "200"], "options": [], "image": ""}, {"id": 39, "category": "常用品項", "type": "fill", "prompt": "EPINE FC TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["25", "300"], "options": [], "image": ""}, {"id": 40, "category": "常用品項", "type": "fill", "prompt": "EXELON PATCH 小劑量 [____] ；大劑量 [____]", "answers": ["5", "10"], "options": [], "image": ""}, {"id": 41, "category": "少用品項", "type": "fill", "prompt": "FILGRASTIM INJ 小劑量 [____] MCG；大劑量 [____] MCG", "answers": ["75", "300"], "options": [], "image": ""}, {"id": 42, "category": "常用品項", "type": "fill", "prompt": "FYCOMPA FC TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["2", "4"], "options": [], "image": ""}, {"id": 43, "category": "常用品項", "type": "fill", "prompt": "GIOTRIF FC TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["30", "40"], "options": [], "image": ""}, {"id": 44, "category": "常用品項", "type": "fill", "prompt": "GLUCOPHAGE TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["500", "850"], "options": [], "image": ""}, {"id": 45, "category": "少用品項", "type": "fill", "prompt": "IBRANCE CAP 小劑量 [____] MG；大劑量 [____] MG", "answers": ["100", "125"], "options": [], "image": ""}, {"id": 46, "category": "常用品項", "type": "fill", "prompt": "LENVIMA CAP 小劑量 [____] MG；大劑量 [____] MG", "answers": ["4", "10"], "options": [], "image": ""}, {"id": 47, "category": "常用品項", "type": "fill", "prompt": "LEUPLIN DEPOT INJ 小劑量 [____] MG；大劑量 [____] MG", "answers": ["3.75", "11.25"], "options": [], "image": ""}, {"id": 48, "category": "常用品項", "type": "fill", "prompt": "LIXIANA FC TAB 小劑量 [____] MG； [____] MG；大劑量 [____] MG", "answers": ["15", "30", "60"], "options": [], "image": ""}, {"id": 49, "category": "常用品項", "type": "fill", "prompt": "MIRAPEX PR TAB 小劑量 [____] MG 大劑量 [____] MG", "answers": ["0.375", "1.5"], "options": [], "image": ""}, {"id": 50, "category": "常用品項", "type": "fill", "prompt": "MYFORTIC GR TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["180", "360"], "options": [], "image": ""}, {"id": 51, "category": "常用品項", "type": "fill", "prompt": "NESP INJ 小劑量 [____] MCG/0.5 ML；大劑量 [____] MCG/0.5 ML", "answers": ["20", "60"], "options": [], "image": ""}, {"id": 52, "category": "常用品項", "type": "fill", "prompt": "PRADAXA CAP 小劑量 [____] MG；大劑量 [____] MG", "answers": ["110", "150"], "options": [], "image": ""}, {"id": 53, "category": "常用品項", "type": "fill", "prompt": "ROTY FC TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["5", "10"], "options": [], "image": ""}, {"id": 54, "category": "常用品項", "type": "fill", "prompt": "SANDIMMUN NEORAL CAP 小劑量 [____] MG；大劑量 [____] MG", "answers": ["25", "100"], "options": [], "image": ""}, {"id": 55, "category": "少用品項", "type": "fill", "prompt": "SANDOSTATIN LAR MICRO INJ 小劑量 [____] MG；大劑量 [____] MG", "answers": ["20", "30"], "options": [], "image": ""}, {"id": 56, "category": "常用品項", "type": "fill", "prompt": "STILNOX TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["6.25", "10"], "options": [], "image": ""}, {"id": 57, "category": "常用品項", "type": "fill", "prompt": "SUZIN CAP 小劑量 [____] MG；大劑量 [____] MG", "answers": ["5", "10"], "options": [], "image": ""}, {"id": 58, "category": "少用品項", "type": "fill", "prompt": "TARCEVA FC TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["100", "150"], "options": [], "image": ""}, {"id": 59, "category": "常用品項", "type": "fill", "prompt": "TASIGNA CAP 小劑量 [____] MG；大劑量 [____] MG", "answers": ["150", "200"], "options": [], "image": ""}, {"id": 60, "category": "常用品項", "type": "fill", "prompt": "TOPAMAX CAP/TAB 小劑量 [____] MG；大劑量 [____] MG", "answers": ["25", "100"], "options": [], "image": ""}, {"id": 61, "category": "常用品項", "type": "fill", "prompt": "SERETIDE EVOHALER 小劑量 [____] MG；大劑量 [____] MG", "answers": ["125", "250"], "options": [], "image": ""}, {"id": 62, "category": "常用品項", "type": "fill", "prompt": "SMOKQUIT\nTDDS\n小劑量 [____] ；大劑量 [____]", "answers": ["20", "30"], "options": [], "image": ""}, {"id": 63, "category": "常用品項", "type": "fill", "prompt": "SINGULAIR TAB 小劑量 [____] MG； [____] MG；大劑量 [____] MG", "answers": ["4", "5", "10"], "options": [], "image": ""}, {"id": 64, "category": "常用品項", "type": "fill", "prompt": "ZOLADEX DEPOT INJ 小劑量 [____] MG；大劑量 [____] MG", "answers": ["3.6", "10.8"], "options": [], "image": ""}, {"id": 65, "category": "常用品項", "type": "fill", "prompt": "EXELON CAP 小劑量 [____] MG； [____] MG；大劑量 [____] MG", "answers": ["1.5", "3", "4.5"], "options": [], "image": ""}, {"id": 66, "category": "常用品項", "type": "fill", "prompt": "PROGRAF CAP 小劑量 [____] MG； [____] MG；大劑量 [____] MG", "answers": ["0.5", "1", "5"], "options": [], "image": ""}, {"id": 67, "category": "常用品項", "type": "fill", "prompt": "REQUIP FC TAB 小劑量 [____] MG； [____] MG；大劑量 [____] MG", "answers": ["0.25", "2", "8"], "options": [], "image": ""}, {"id": 68, "category": "少用品項", "type": "fill", "prompt": "REVLIMID CAP 小劑量 [____] MG； [____] MG； [____] MG；大劑量 [____] MG", "answers": ["5", "10", "15", "25"], "options": [], "image": ""}, {"id": 69, "category": "常用品項", "type": "fill", "prompt": "XARELTO FC TAB 小劑量 [____] MG； [____] MG；大劑量 [____] MG", "answers": ["2.5", "10", "15"], "options": [], "image": ""}, {"id": 70, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：白色圓錠，一面有一字刻痕及「PL」、「T03」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["MIDORINE TAB 2.5 MG"], "options": [], "image": "images/1de1e4ca222f026c0c35dffdcbd5ed11.jpg"}, {"id": 71, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：白色圓錠，一面有S.D，一面有十字刻痕。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["METISONE TAB 4 MG"], "options": [], "image": "images/e45fa6ca3e5e7513b7e08b57d9999c5e.jpg"}, {"id": 72, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：白色圓形錠，一面有「VPC 445」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["MAGNESIUM OXIDE TAB 250 MG"], "options": [], "image": "images/21da7f4d4282c18cde204f65fb787e3e.jpg"}, {"id": 73, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] TAB 200 MG/50 MG\n藥品外觀：淡紅色、圓形錠，上有十字刻痕及ROCHE字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["MADOPAR"], "options": [], "image": "images/f5bdd924921e58c26704a1a888fa3051.jpg"}, {"id": 74, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：紅色膠囊，上有G-3892字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["CLINDAMYCIN CAP 300 MG"], "options": [], "image": "images/f3bc5900077102cdbe2b453108060476.jpg"}, {"id": 75, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：米黃/咖啡色膠囊，膠囊帽及膠囊身皆印有「Peili」、「C01」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["ERYTHROMYCIN CAP 250 MG"], "options": [], "image": "images/ee0dcace233f8bb42f486bc391fd6d66.jpg"}, {"id": 76, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：黃色膠囊，膠囊帽及膠囊身皆印有公司標記及「C102」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["CEFICIN CAP 100 MG"], "options": [], "image": "images/4a9a3052070fbf10a5c6f4cd0d9198aa.jpg"}, {"id": 77, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] SUBCARBONATE TAB [____] \n藥品外觀：白色圓錠，一面有「GCPC 0203」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["BISMUTH", "324 MG"], "options": [], "image": "images/9cd34d4ed573dc60f6170e484af781b8.jpg"}, {"id": 78, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] - [____] TAB [____] \n藥品外觀：綠色圓錠，一面有十字刻痕。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["BININ", "U", "5 MG"], "options": [], "image": "images/70d1ec3c30de8efeae24346f7083f635.jpg"}, {"id": 79, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] TAB\n藥品外觀：橘紅色圓錠。\n成分：CAFFEINE ANHYDROUS; CHLORPHENIRAMINE MALEATE; MECLIZINE HCL; PYRIDOXINE HCL\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["BET"], "options": [], "image": "images/0ef70ca2a3b451934d8981c8e99f9935.jpg"}, {"id": 80, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：棕色圓形膜衣錠。\n主成份：PHENAZOPYRIDINE HCL\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["UROGEN FC TAB 50 MG"], "options": [], "image": "images/5459875a94da40a1e66d1078639cf041.jpg"}, {"id": 81, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：白色雙凸圓形糖衣錠。\n主成份：METRONIDAZOLE\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["TRICON TAB 250 MG"], "options": [], "image": "images/895f7ced93ae055126fdd46d8fa8b8d4.jpg"}, {"id": 82, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：橘色/黃色膠囊。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["TRANSAMIN CAP 250 MG"], "options": [], "image": "images/a20504048e6a620ea90f95effa24e244.jpg"}, {"id": 83, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] TAB 175 MG/350 MG\n藥品外觀：淡橘色圓形錠，一面刻有三角形及圓形標誌，另一面有一字刻痕。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["TONFUL"], "options": [], "image": "images/b367e1c869b1b6bf51cb40f3fee0cd36.jpg"}, {"id": 84, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：土黃色圓錠，一面有一字刻痕。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["THROUGH TAB 20 MG"], "options": [], "image": "images/7f4c767d1934af5aa12dd0e625fc29c6.jpg"}, {"id": 85, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：黃色/橘色膠囊，膠囊帽及身皆印有「KJ 189」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["TENTON CAP 25 MG"], "options": [], "image": "images/75122bb83a221a9f59833ca246701e28.jpg"}, {"id": 86, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：白色圓錠上有一字刻痕，及「TTY｜SF」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["SULFIN TAB 100 MG"], "options": [], "image": "images/7c22504720e2a84607fbed9398a3968c.jpg"}, {"id": 87, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] TAB 100 MG/25 MG/200 MG\n藥品外觀：紅棕色橢圓錠，一面有「LCE 100」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["STALEVO"], "options": [], "image": "images/fb12228d8b099f62f0d602e4d14a4434.jpg"}, {"id": 88, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：白色圓形錠，一面有一字刻痕，另一面有「SC」、「S02」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["SPIRONOLACTONE TAB 25 MG"], "options": [], "image": "images/a61cb0ae0595438cbd367dcfac0f89fc.jpg"}, {"id": 89, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：白色圓錠，一面有一字刻痕及「PLC」、「5mg」字樣。\n(答案範例：CRESTOR TAB 10 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["SALICRET TAB 5 MG|Salicret tab 5mg"], "options": [], "image": "images/879b1e8fffccb70e31a01a74ab34e5bf.jpg"}, {"id": 90, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：白色圓錠，一面刻有「SAL」，另一面有「5」的字樣。\n(答案範例：CRESTOR TAB 10 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["SALAGEN TAB 5 MG"], "options": [], "image": "images/55c7241ac1b31b91bb73aba5b98113ad.jpg"}, {"id": 91, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：黃橙色，橢圓形錠，一面有ST，一面有344字樣。\n(答案範例：CRESTOR TAB 10 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["SALAZINE TAB 500 MG"], "options": [], "image": "images/6a099a766ff2fd28d87bb61525666247.jpg"}, {"id": 92, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：白色圓錠，一面有「ROWA-P」字樣。\n(答案範例：CRESTOR TAB 10 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["ROWAPRAXIN  TAB 10 MG|ROWAPRAXIN TAB 10MG"], "options": [], "image": "images/4feddc0b0dd41d272440e067246dd5e2.jpg"}, {"id": 93, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：橘色長橢圓錠，一面有一字刻痕及「RIS 2」的字樣。\n(答案範例：CRESTOR TAB 10 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["RISPERDAL TAB 2 MG"], "options": [], "image": "images/89bc857035c8dee81f6c89ed3f4e45ae.jpg"}, {"id": 94, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：白色圓錠上有「347」字樣。\n(答案範例：CRESTOR TAB 10 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["RINDERON TAB 0.5 MG"], "options": [], "image": "images/7c97bcd66e7155cf5d92a79d19d9a521.jpg"}, {"id": 95, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] TAB\n藥品外觀：橘色圓錠上有「GCPC｜001」字樣。\n複方：ACETAMINOPHEN; CAFFEINE ANHYDROUS; CHLORPHENIRAMINE MALEATE DL-; PHENYLEPHRINE HCL\n(答案範例：CRESTOR TAB 10 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["RHIN"], "options": [], "image": "images/b68dbac759c45d40b7003d6904984918.jpg"}, {"id": 96, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：淺藍色圓錠，一面有一字刻痕，一面有「PROVERA」、「5」字樣。\n(答案範例：CRESTOR TAB 10 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["PROVERA TAB 5 MG"], "options": [], "image": "images/779c5c1b189991cccb7fe15c6c4017ec.jpg"}, {"id": 97, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] CAP 500000 UNIT\n藥品外觀：粉紅色/深紅色膠囊上有「YSP」及「NYC」字樣。\n(答案範例：CRESTOR TAB 10 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)\n(英文不區分大小寫, 忽略空白)", "answers": ["NYSTATIN"], "options": [], "image": "images/c7214cf8d03188248ba2bdd3af91ea6d.jpg"}, {"id": 98, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：白色圓錠，一面有「GCPC」、「1407」字樣，另一面有人人製藥商標。\n(答案範例：CRESTOR TAB 10 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["NEWMAZOLE TAB 10 MG"], "options": [], "image": "images/c76662a94e3d3f1bb9f3154b7714346b.jpg"}, {"id": 99, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：白色膠囊，上有藍色Neurontin 100 mg及PD字樣。\n(答案範例：CRESTOR TAB 10 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["NEURONTIN CAP 100 MG"], "options": [], "image": "images/2def313a0e08f546c6fd9239857ae54b.jpg"}, {"id": 100, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] ER TAB [____] (10 mEq)\n藥品外觀：黃色橢圓形緩釋錠，一面有「P10」字樣。\n(答案範例：CRESTOR TAB 10 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["CONST K", "750 MG"], "options": [], "image": "images/27ae4cbfd59be44ca0626e419ba29921.png"}, {"id": 101, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：白色圓錠，一面有「LO」，一面有「B」的字樣。\n(答案範例：CRESTOR TAB 10 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["BEFON TAB 5 MG"], "options": [], "image": "images/8ab353c4d9c79b0be04326f4eb62cce2.png"}, {"id": 102, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：白色雙凸圓錠。\n衛福部核准適應症：解除脹氣、緩解氣脹相關症狀。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["KASCOAL TAB 40 MG"], "options": [], "image": "images/79cd2970433c31247d4d1e60e98fc4f5.png"}, {"id": 103, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：白色橢圓錠，一面刻有「Sinphar」字樣，另一面有一字刻痕。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["LACTAM TAB 500 MG"], "options": [], "image": "images/94fd86ab19172c80b665fc378f4bad7c.png"}, {"id": 104, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：白色圓錠，一面有刻痕及「UL」字樣，另一面有「031」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["LIDIN TAB 300 MG"], "options": [], "image": "images/d515ba99cc87726d4d1c52428d185386.png"}, {"id": 105, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：白色圓錠上有「095」字樣\n(答案範例：CRESTOR TAB 10 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["NOVAMIN TAB 5 MG"], "options": [], "image": "images/d8f563a391d5e20ac2b79a32e8d6cec3.jpg"}, {"id": 106, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：綠/灰色膠囊。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["LOPEDIN CAP 2 MG"], "options": [], "image": "images/07ed9063a74c3cc1cad27d6b814d6c54.png"}, {"id": 107, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：白色圓錠，一面有「人人」字樣，一面有一字刻痕。\n(答案範例：CRESTOR TAB 10 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["ACETAZOLAMIDE TAB 250 MG"], "options": [], "image": "images/adfbb8bb95d20c9ebffa82c4e1f031d6.png"}, {"id": 108, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] EC CAP [____] \n藥品外觀：藍色/透明棕色膠囊，上有DEC字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["DOXYMYCIN", "100 MG"], "options": [], "image": "images/5768a1a8aea9c06cfa60e615507b6aba.png"}, {"id": 109, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：白色雙凸圓錠，一面刻有「GS」、「11E」，另一面有「50」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["ELTROXIN TAB 0.05 MG"], "options": [], "image": "images/081ff46ee9eba4d80403ae9542c58568.png"}, {"id": 110, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] FC TAB [____] \n藥品外觀：粉紅色圓錠，一面有「S」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["ESTROMON", "0.625 MG"], "options": [], "image": "images/ab6007171112959b89120de80fe0b57a.png"}, {"id": 111, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：白色膠囊，膠囊帽上有「EVO 30」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["EVOXAC CAP 30 MG"], "options": [], "image": "images/c9fde4ef5c686774655b6b54b1f37ed8.png"}, {"id": 112, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：白色/紅色膠囊，上有「YSP」、「 GSC」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["GLUSTRONG CAP 250 MG"], "options": [], "image": "images/980b55238089e8e0fc7fdc3c262573f9.png"}, {"id": 113, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：黃色圓形錠，一面有「EX︱1」的字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["GLYCOPYRODYN TAB 1 MG"], "options": [], "image": "images/20d147f680eef75b0ea8f1be2884900a.png"}, {"id": 114, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：草綠色圓錠，一面有「WD」，另一面有一字刻痕及「H」、「D」的字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["HODRIN TAB 1.5 MG"], "options": [], "image": "images/4e1e569721fbd6f088fc628a1f0adde2.png"}, {"id": 115, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：白色橢圓錠，一面有剝痕，另一面中間有「0.1」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["PMS-DESMOPRESSIN TAB 0.1 MG"], "options": [], "image": "images/89c6ce2e578e7ebc015ff959d4bc4e4b.png"}, {"id": 117, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] TAB 175 MG/350 MG/32MG\n藥品外觀：橘色圓形錠劑，一面有一字刻痕，另一面刻有「Y.P 729」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["CARICALM"], "options": [], "image": "images/afc4adfb7437d430b045814e6f94392a.png"}, {"id": 118, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] - [____] /ACET TAB 37.5 MG/325 MG\n藥品外觀：黃色橢圓錠，一面刻有「APO」，另一面有「37.5-325」的字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["APO", "TRAMADOL"], "options": [], "image": "images/cf3f48437ded8d90b8fb5d06fc1e7880.png"}, {"id": 119, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] TAB [____] (B.H.L.)\n藥品外觀：白色圓錠，一面有「BHL 2」的字樣，另一面有一字刻痕。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["BENZHEXOL", "2 MG"], "options": [], "image": "images/01d1cebb2eeb3d7f0ae8ca9016a83b80.png"}, {"id": 120, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] ER TAB [____] (20 mEq)\n藥品外觀：白色至米白色橢圓形緩釋錠，一面有「P20」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["CONST K", "1500 MG"], "options": [], "image": "images/79d29e67cfdce786e5c31a4ddf3caffc.png"}, {"id": 121, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：黑色/灰色膠囊，膠囊帽與身上皆印有「MENARINI 30」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["DALMADORM CAP 30 MG"], "options": [], "image": "images/1054c1bf33aed2d2aa8c7b20d332e9a1.png"}, {"id": 122, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] (MINIRIN)\n藥品外觀：白色橢圓錠，一面有剝痕，另一面下方有「0.1」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["DDAVP TAB 0.1 MG"], "options": [], "image": "images/b7e033c368ab8fe4c365ef8c8d032462.png"}, {"id": 123, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：白色/鮮紅橙之膠囊，上有「PARKE」、「DAVIS」、「P-D」、「100」字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["DILANTIN CAP 100 MG"], "options": [], "image": "images/d18d4192c8dbadcc8bdc3dee4ed319dc.png"}, {"id": 124, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] MALEATE TAB 0.2 MG\n藥品外觀：白色圓錠，一面上有「I｜H」，另一面上有「JCP」的字樣。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["ERGOMETRINE"], "options": [], "image": "images/3af4a05f047a6293dbb83d89ca20be23.png"}, {"id": 126, "category": "藥包機裸錠", "type": "fill", "prompt": "此藥品為 [____] - [____] EC TAB\n藥品外觀：黃色圓錠，一面有「NK」，另一面有「C」的刻痕。\n(答案範例：CRESTOR TAB 11 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["BROEN", "C"], "options": [], "image": "images/40811d93e9c547f55590660eae923ac9.png"}]}, "exam2": {"id": "exam2", "title": "2 A~M排裝藥品資訊", "subtitle": "包裝量(排)填充 10／適應症單選 15／完整包裝填充 5／機轉成分單選 20", "durationMin": 30, "passScore": 80, "totalPick": 50, "rules": [{"mode": "category_type", "category": "包裝量(排)", "type": "fill", "count": 10}, {"mode": "category_type", "category": "適應症", "type": "single", "count": 15}, {"mode": "category_type", "category": "包裝量(完整包裝)", "type": "fill", "count": 5}, {"mode": "category_type", "category": "機轉、成分", "type": "single", "count": 20}], "questions": [{"id": 1, "category": "機轉、成分", "type": "single", "prompt": "下列何者Fexofenadine劑量最大?", "answers": [0], "options": ["ALLEGRA", "FEXODINE", "FEXOFENADINE"], "image": ""}, {"id": 2, "category": "機轉、成分", "type": "single", "prompt": "LORAPSEUDO 中Pseudoephedrine機轉為何?", "answers": [0], "options": ["血管收縮作用", "血管舒張作用", "減少黏液分泌"], "image": ""}, {"id": 3, "category": "未分類", "type": "single", "prompt": "下列何者不含Dextromethrophen?", "answers": [0], "options": ["BROWN MIXTURE", "REGROW", "MEDICON-A"], "image": ""}, {"id": 4, "category": "機轉、成分", "type": "single", "prompt": "ENTRESTO為Sacubitril及下列何者?", "answers": [0], "options": ["Valsartan", "Candesartan", "Irbesartan", "Telmisartan"], "image": ""}, {"id": 5, "category": "適應症", "type": "single", "prompt": "藥袋資訊：\n1)服藥時至少需用240毫升水吞服。2)治療期間請飲用足量水以避免尿路或腎結石。3)本藥可能引起光敏感，治療期間請防曬。4)G6PD缺乏(蠶豆症)者或曾對磺胺類藥物過敏者，建議不要使用本藥。5)有下列任一病史者請先告知醫師：氣喘或過敏、肝或腎功能不良、甲狀腺功能障礙。\n與下列何者相關?", "answers": [1], "options": ["LANOXIN", "CORDARONE", "ENTRESTO", "CONIEL"], "image": ""}, {"id": 6, "category": "適應症", "type": "single", "prompt": "下列何者非預防心絞痛?", "answers": [3], "options": ["COXINE SR TAB 40 MG", "ISORMOL TAB 20 MG", "SIGMART", "CORALAN"], "image": ""}, {"id": 7, "category": "適應症", "type": "single", "prompt": "下列何者適應症非軟便劑?", "answers": [3], "options": ["DUCOLAX", "BISADYL", "CONSLIFE", "LINTON"], "image": ""}, {"id": 8, "category": "適應症", "type": "single", "prompt": "下列何者適應症不包含癲癇?", "answers": [3], "options": ["LYRICA", "LAMICTAL", "CLONOPAM", "CARISOMA"], "image": ""}, {"id": 9, "category": "機轉、成分", "type": "single", "prompt": "KENTAMIN CAP的成分不含下列何者?", "answers": [3], "options": ["Cyanocobalamin B12", "Pyridoxine B6", "Thiamine B1", "Riboflavin B2"], "image": ""}, {"id": 10, "category": "機轉、成分", "type": "single", "prompt": "LEFENINE成分為下列何者?", "answers": [0], "options": ["FLURBIPROFEN", "CELECOXIB", "MEFENAMIC ACID", "DICLOFENAC"], "image": ""}, {"id": 11, "category": "機轉、成分", "type": "single", "prompt": "下列何者不含肌肉鬆弛劑?", "answers": [3], "options": ["MOCOLAX", "FLEXER", "CARICALM", "APO-TRAMADOL", "CARISOMA"], "image": ""}, {"id": 12, "category": "機轉、成分", "type": "single", "prompt": "CARICALM TAB成分不含下列何者?", "answers": [3], "options": ["Carisoprodol", "Acetaminophen", "Caffeine", "Phenprobamate"], "image": ""}, {"id": 13, "category": "機轉、成分", "type": "single", "prompt": "RHIN TAB成分不含下列何者?", "answers": [4], "options": ["CAFFEIENE", "ACETAMINOPHEN", "CHLORPHENIRAMINE", "PHENYLEPHRINE HCL", "PSEUDOEPHEDRINE"], "image": ""}, {"id": 14, "category": "機轉、成分", "type": "single", "prompt": "下列何者成分不同?", "answers": [2], "options": ["FLUTAFIN CAP 200 MG", "ACTEIN EFFERVESCENT GRANULES 600 MG", "AMBROXOL TAB 30 MG"], "image": ""}, {"id": 15, "category": "機轉、成分", "type": "single", "prompt": "下列何者不需泡水後使用?", "answers": [3], "options": ["CEREGENT GRANULES FOR ORAL SOLN 1200 MG", "CALCIUM VIT D3 STELLA EFFERVESCENT TAB 1000 MG/ 880 IU", "ACTEIN EFFERVESCENT GRANULES 600 MG", "MIYARISAN BM 40 MG"], "image": ""}, {"id": 16, "category": "適應症", "type": "single", "prompt": "下列何者用於急性痛風?", "answers": [2], "options": ["FEBURIC FC TAB 80 MG", "ALLOPURINOL TAB 100 MG", "COLCHICINE TAB 0.5 MG(SHIONOGI)", "BEENRONE TAB 50 MG"], "image": ""}, {"id": 17, "category": "適應症", "type": "single", "prompt": "FEBURIC FC TAB 80 MG適應症為下列何者?", "answers": [2], "options": ["高血壓", "高血脂", "高尿酸", "高血糖"], "image": ""}, {"id": 18, "category": "適應症", "type": "single", "prompt": "藥袋資訊：\n1)服藥時至少需用240毫升水吞服。2)治療期間請飲用足量水以避免尿路或腎結石。3)本藥可能引起光敏感，治療期間請防曬。4)G6PD缺乏(蠶豆症)者或曾對磺胺類藥物過敏者，建議不要使用本藥。5)有下列任一病史者請先告知醫師：氣喘或過敏、肝或腎功能不良、甲狀腺功能障礙。\n與下列何者相關?", "answers": [0], "options": ["BAKTAR TAB 400 MG", "CRAVIT FC TAB 500 MG", "KLARICID XL TAB 500 MG", "ERYTHROMYCIN CAP 250 MG"], "image": ""}, {"id": 19, "category": "適應症", "type": "single", "prompt": "藥袋資訊：\n1)日夜正常作息者，建議於早上隨餐或空腹服用。2)本藥治療期間請飲用足夠水分(以避免泌尿生殖道感染及低血壓)。3)請於醫師排定時間回院做檢查及回診。4)懷孕或授乳者請務必先告知醫師。5)若有泌尿生殖道感染症狀請立即就醫治療。\n與下列何者相關?", "answers": [0], "options": ["FORXIGA FC TAB 10 MG", "GALVUS TAB 50 MG", "ONGLYZA FC TAB 2.5 MG", "TRAJENTA FC TAB 5 MG", "JANUVIA FC TAB 100 MG"], "image": ""}, {"id": 20, "category": "適應症", "type": "single", "prompt": "藥袋資訊：\n1)作為鈣質補充時，建議隨餐與食物併服。2)本藥用來結合食物中的磷時，請於用餐開始時立即服用。3)藥錠較大請咬碎吞服。\n與下列何者相關?", "answers": [0], "options": ["CALCIUM CARBONATE TAB 500 MG (優良)", "ALGITAB CHEWABLE TAB 200MG/40MG/30MG", "MAGNESIUM OXIDE TAB 250 MG (榮民)"], "image": ""}, {"id": 21, "category": "適應症", "type": "single", "prompt": "請問下列何者非鈣補充劑?", "answers": [2], "options": ["BOCA", "BIOCAL PLUS CHEWABLE", "CAFONIA"], "image": ""}, {"id": 22, "category": "適應症", "type": "single", "prompt": "請問Aspirin適應症不含下列何者?", "answers": [1], "options": ["預防心血管事件", "預防深層靜脈栓塞", "預防腦血栓症中風", "治療川崎氏病"], "image": ""}, {"id": 23, "category": "機轉、成分", "type": "single", "prompt": "MOLNUPIRAVIR機轉為何?", "answers": [0], "options": ["藉由抑制病毒之RNA合成", "SARS-COV-2 main protease抑制劑", "藉由抑制病毒之DNA合成"], "image": ""}, {"id": 24, "category": "適應症", "type": "single", "prompt": "醫師詢問FAMVIR缺貨時的替代品項，你會建議下列何者?", "answers": [0], "options": ["ACYLETE", "BAKTAR", "FUNGITECH", "DIFLUCAN"], "image": ""}, {"id": 25, "category": "適應症", "type": "single", "prompt": "下列何者適應症為憂鬱症?", "answers": [1], "options": ["ATIVAN", "EPINE", "CLONOPAM", "DALMADORM"], "image": ""}, {"id": 26, "category": "適應症", "type": "single", "prompt": "何者適應症與血壓無直接相關?", "answers": [2], "options": ["MIDORINE", "DOXABEN", "CORALAN", "CONIEL"], "image": ""}, {"id": 27, "category": "機轉、成分", "type": "single", "prompt": "下列抗生素中，何者與鈣攝取的交互作用較不顯著?", "answers": [2], "options": ["CRAVIT", "DOXYMYCIN", "KLARITH", "AVELOX"], "image": ""}, {"id": 28, "category": "適應症", "type": "single", "prompt": "請問下列何者用於祛痰?", "answers": [2], "options": ["LUNGTEC TAB 10 MG", "MEPTIN TAB 25 MCG", "AMBROXOL TAB 30 MG"], "image": ""}, {"id": 29, "category": "機轉、成分", "type": "single", "prompt": "下列何者不含Amlodipine?", "answers": [0], "options": ["ATOZET FC TAB 10 MG/20 MG", "AMTREL TAB 5 MG/10 MG", "CADUET FC TAB 5 MG/20 MG", "COVERAM TAB 5 MG/5 MG", "TWYNSTA TAB 80 MG/5 MG", "EXFORGE FC TAB 5 MG/80 MG"], "image": ""}, {"id": 30, "category": "機轉、成分", "type": "single", "prompt": "以下選項中，何者相同成分?", "answers": [0], "options": ["CRESTOR、ROTY", "DILATREND、UROSIN", "EXFORGE、ATOZET", "AMARYL、GLUFAST"], "image": ""}, {"id": 31, "category": "認藥(排裝)", "type": "multi", "prompt": "請問下列特殊劑型中，何者的外殼不被人體吸收，會在糞便中發現?", "answers": [0, 1], "options": ["DOXABEN XL TAB 4 MG", "CONCERTA XR TAB 18 MG", "HARNALIDGE OCAS PR TAB 0.4 MG", "LESCOL XL FC TAB 80 MG"], "image": ""}, {"id": 32, "category": "認藥(排裝)", "type": "single", "prompt": "含有Donepezil的院內品項中，何者有口崩錠的劑型?", "answers": [0], "options": ["ARICEPT", "ARCDONE", "DONEPEZIL MYLAN"], "image": ""}, {"id": 33, "category": "包裝量(排)", "type": "single", "prompt": "下列何者總量不足56?", "answers": [2], "options": ["18條+2包KALIMATE POWDER 5 G", "1罐扣掉44顆的DESTONE TAB 540 MG", "2盒DIANE-35 SC TAB", "1盒GALVUS MET FC TAB 50 MG/500 MG"], "image": ""}, {"id": 34, "category": "包裝量(排)", "type": "single", "prompt": "下列何者的總數量和其他選項不同?", "answers": [3], "options": ["2片+2顆AKURIT-4 FC TAB", "1盒DEXILANT DR CAP 60 MG", "半片BOKEY EM CAP", "1片+6顆CELEBREX CAP 200 MG"], "image": ""}, {"id": 35, "category": "認藥(排裝)", "type": "single", "prompt": "下列哪個成分在院內只有口服劑型?", "answers": [3], "options": ["KEPPRA", "FYCOMPA", "DEPAKINE", "LAMICTAL"], "image": ""}, {"id": 36, "category": "認藥(排裝)", "type": "single", "prompt": "下列藥品外觀為圓形?", "answers": [2], "options": ["ACYLETE TAB 400 MG", "CONCOR FC TAB 5 MG", "DESTONE TAB 540 MG", "BIKTARVY FC TAB 50 MG/200 MG/25 MG"], "image": ""}, {"id": 37, "category": "機轉、成分", "type": "single", "prompt": "請問以下品項中何者Aspirin劑量不足100 mg?", "answers": [2], "options": ["ASPIRIN PROTECT EFC TAB", "BOKEY EM CAP", "LOPIRIN EFC TAB", "ROPAL TAB"], "image": ""}, {"id": 38, "category": "認藥(裸錠)", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：白色圓錠，一面上有「K5」，另一面有「NK」的字樣。\n(答案範例：CRESTOR TAB 10 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["DESTONE TAB 540 MG"], "options": [], "image": "images/104a214c35a43ab7c2a503bd7aa86425.png"}, {"id": 39, "category": "認藥(裸錠)", "type": "fill", "prompt": "此藥品為 [____] \n藥品外觀：綠色／紅色膠囊上有「BMS 303」字樣。\n(答案範例：CRESTOR TAB 10 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["HYDREA CAP 500 MG"], "options": [], "image": "images/1ef3d4ccde47b4bcc0522742439802bf.png"}, {"id": 40, "category": "認藥(裸錠)", "type": "fill", "prompt": "此藥品為 [____] (DIGOXIN)\n藥品外觀：白色圓錠，一面有一字刻痕及「D025」字樣。\n(答案範例：CRESTOR TAB 10 MG，需包含英文名、劑型、劑量、單位，單位需為醫囑單位)", "answers": ["LANOXIN TAB 0.25 MG"], "options": [], "image": "images/5f87757bcb7f838cfbd35351e61036a0.png"}, {"id": 41, "category": "不可剝半磨粉", "type": "fill", "prompt": "ASACOL EFC TAB 800MG是否可剝半? [____] 是否可磨粉? [____] (可請填Y；不可請填N)", "answers": ["N", "N"], "options": [], "image": ""}, {"id": 42, "category": "不可剝半磨粉", "type": "fill", "prompt": "CURAM FC TAB 875 MG/125 MG是否可剝半? [____] 是否可磨粉? [____] (可請填Y；不可請填N)", "answers": ["N", "Y"], "options": [], "image": ""}, {"id": 43, "category": "不可剝半磨粉", "type": "fill", "prompt": "BARACLUDE TAB 0.5 MG是否可剝半? [____] 是否可磨粉? [____] (可請填Y；不可請填N)", "answers": ["N", "Y"], "options": [], "image": ""}, {"id": 44, "category": "不可剝半磨粉", "type": "fill", "prompt": "LESITON CAP 5 MG是否可剝半? [____] 是否可磨粉? [____] (可請填Y；不可請填N)", "answers": ["N", "N"], "options": [], "image": ""}, {"id": 45, "category": "不可剝半磨粉", "type": "fill", "prompt": "HARNALIDGE OCAS PR TAB 0.4MG是否可剝半? [____] 是否可磨粉? [____] \n(可請填Y；不可請填N)", "answers": ["N", "N"], "options": [], "image": ""}, {"id": 46, "category": "不可剝半磨粉", "type": "fill", "prompt": "KLARICID XL TAB 500MG是否可剝半? [____] 是否可磨粉? [____] \n(可請填Y；不可請填N)", "answers": ["N", "N"], "options": [], "image": ""}, {"id": 47, "category": "不可剝半磨粉", "type": "fill", "prompt": "LESCOL XL FC TAB 80 MG是否可剝半? [____] 是否可磨粉? [____] (可請填Y；不可請填N)", "answers": ["Y", "N"], "options": [], "image": ""}, {"id": 48, "category": "不可剝半磨粉", "type": "fill", "prompt": "BOKEY EM CAP 100 MG QD 1錠是否可剝半? [____] 是否可磨粉? [____] (可請填Y；不可請填N)", "answers": ["Y", "N"], "options": [], "image": ""}, {"id": 49, "category": "不可剝半磨粉", "type": "fill", "prompt": "LOPIRIN EC FC TAB 81MG是否可剝半? [____] 是否可磨粉? [____] \n(可請填Y；不可請填N)", "answers": ["N", "N"], "options": [], "image": ""}, {"id": 50, "category": "不可剝半磨粉", "type": "fill", "prompt": "MEZAVANT XL EFC TAB 1200MG是否可剝半? [____] 是否可磨粉? [____] \n(可請填Y；不可請填N)", "answers": ["N", "N"], "options": [], "image": ""}, {"id": 51, "category": "不可剝半磨粉", "type": "fill", "prompt": "LOXOL SR TAB 75MG是否可剝半? [____] 是否可磨粉? [____] \n(可請填Y；不可請填N)", "answers": ["N", "N"], "options": [], "image": ""}, {"id": 52, "category": "不可剝半磨粉", "type": "fill", "prompt": "DOXYMYCIN EC CAP 100MG是否可剝半? [____] 是否可磨粉? [____] \n(可請填Y；不可請填N)", "answers": ["Y", "N"], "options": [], "image": ""}, {"id": 53, "category": "不可剝半磨粉", "type": "fill", "prompt": "CERTICAN TAB 0.25MG是否可剝半? [____] 是否可磨粉? [____] \n(可請填Y；不可請填N)", "answers": ["N", "N"], "options": [], "image": ""}, {"id": 54, "category": "不可剝半磨粉", "type": "fill", "prompt": "MYFORTIC GR TAB 360 MG是否可剝半? [____] 是否可磨粉? [____] (可請填Y；不可請填N)", "answers": ["N", "N"], "options": [], "image": ""}, {"id": 55, "category": "包裝量(排)", "type": "fill", "prompt": "AKURIT-4 FC TAB「一排」有 [____] 顆", "answers": ["6"], "options": [], "image": ""}, {"id": 56, "category": "包裝量(排)", "type": "fill", "prompt": "DEXILANT DR CAP「一排」有 [____] 顆", "answers": ["7"], "options": [], "image": ""}, {"id": 57, "category": "包裝量(排)", "type": "fill", "prompt": "CORALAN FC TAB「一排」有 [____] 顆", "answers": ["14"], "options": [], "image": ""}, {"id": 58, "category": "包裝量(排)", "type": "fill", "prompt": "ABIMAY TAB「一排」有 [____] 顆", "answers": ["14"], "options": [], "image": ""}, {"id": 59, "category": "包裝量(排)", "type": "fill", "prompt": "AMTREL TAB「一排」有 [____] 顆", "answers": ["14"], "options": [], "image": ""}, {"id": 60, "category": "包裝量(排)", "type": "fill", "prompt": "LEVOFLOXACIN FC TAB「一排」有 [____] 顆", "answers": ["5"], "options": [], "image": ""}, {"id": 61, "category": "包裝量(排)", "type": "fill", "prompt": "IMURAN TAB「一排」有 [____] 顆", "answers": ["25"], "options": [], "image": ""}, {"id": 62, "category": "包裝量(排)", "type": "fill", "prompt": "DICETEL FC TAB 「一排」有 [____] 顆", "answers": ["20"], "options": [], "image": ""}, {"id": 63, "category": "包裝量(排)", "type": "fill", "prompt": "COPLAVIX FC TAB「一排」有 [____] 顆", "answers": ["10"], "options": [], "image": ""}, {"id": 64, "category": "包裝量(排)", "type": "fill", "prompt": "BETMIGA PR TAB 25MG「一排」有 [____] 顆", "answers": ["7"], "options": [], "image": ""}, {"id": 65, "category": "包裝量(排)", "type": "fill", "prompt": "METHOTREXATE TAB「一排」有 [____] 顆", "answers": ["25"], "options": [], "image": ""}, {"id": 66, "category": "包裝量(排)", "type": "fill", "prompt": "MEZAVANT XL EFC TAB「一排」有 [____] 顆", "answers": ["12"], "options": [], "image": ""}, {"id": 67, "category": "包裝量(排)", "type": "fill", "prompt": "KETOSTERIL TAB「一排」有 [____] 顆", "answers": ["20"], "options": [], "image": ""}, {"id": 68, "category": "包裝量(完整包裝)", "type": "fill", "prompt": "DOSTINEX TAB 0.5 MG「一盒或一瓶(完整包裝)」有 [____] 顆", "answers": ["8"], "options": [], "image": ""}, {"id": 69, "category": "包裝量(完整包裝)", "type": "fill", "prompt": "DEPAKINE 200 MG「一盒或一瓶(完整包裝)」有 [____] 顆", "answers": ["40"], "options": [], "image": ""}, {"id": 70, "category": "包裝量(完整包裝)", "type": "fill", "prompt": "KLARICID XL TAB 500 MG「一盒或一瓶(完整包裝)」有 [____] 顆", "answers": ["21"], "options": [], "image": ""}, {"id": 71, "category": "包裝量(完整包裝)", "type": "fill", "prompt": "BRILINTA FC TAB 90 MG「一盒或一瓶(完整包裝)」有 [____] 顆", "answers": ["56"], "options": [], "image": ""}, {"id": 72, "category": "包裝量(完整包裝)", "type": "fill", "prompt": "FYCOMPA FC TAB 2 MG「一盒或一瓶(完整包裝)」有 [____] 顆", "answers": ["28"], "options": [], "image": ""}, {"id": 73, "category": "包裝量(完整包裝)", "type": "fill", "prompt": "COMTAN FC TAB 200 MG「一盒或一瓶(完整包裝)」有 [____] 顆", "answers": ["30"], "options": [], "image": ""}, {"id": 74, "category": "包裝量(完整包裝)", "type": "fill", "prompt": "LYRICA HARD CAP 75 MG「一盒或一瓶(完整包裝)」有 [____] 顆", "answers": ["56"], "options": [], "image": ""}, {"id": 75, "category": "包裝量(完整包裝)", "type": "fill", "prompt": "LENVIMA CAP 4 MG 「一盒或一瓶(完整包裝)」有 [____] 顆", "answers": ["20"], "options": [], "image": ""}, {"id": 76, "category": "機轉、成分", "type": "single", "prompt": "以下何者不屬於Beta-blocker藥物?", "answers": [1], "options": ["UROSIN", "NEDIPIN", "NEBILET", "BETALOC ZOK"], "image": ""}, {"id": 77, "category": "機轉、成分", "type": "single", "prompt": "下列精神疾病藥品何者成分與其他三者不同?", "answers": [1], "options": ["EPRAM", "ETUMINE", "LEXAPRO", "LEEYO"], "image": ""}, {"id": 78, "category": "機轉、成分", "type": "single", "prompt": "GALVUS MET為複方，用來治療糖尿病，其成分除了含Metformin外，另一成分為以下何者?", "answers": [3], "options": ["Sitagliptin 25mg", "Sitagliptin 50mg", "Vildagliptin 25mg", "Vildagliptin 50mg"], "image": ""}, {"id": 79, "category": "機轉、成分", "type": "single", "prompt": "下列何者治療良性攝護腺肥大藥物不屬於Alpha-adrenoreceptor antagonists ?", "answers": [1], "options": ["ALFATAM CAP", "AVODART SOFT CAP", "HARNALIDGE OCAS PR TAB", "LAFUZO XL TAB"], "image": ""}, {"id": 80, "category": "機轉、成分", "type": "single", "prompt": "下列何者抗血栓藥物非抑制血小板凝集，而是直接抑制Factor Xa ?", "answers": [1], "options": ["PLAVIX", "LIXIANA", "EFIENT", "BRILINTA"], "image": ""}, {"id": 81, "category": "機轉、成分", "type": "single", "prompt": "下列何者降血脂藥品非屬於HMG-CoA reductase inhibitors ?", "answers": [3], "options": ["LESCOL", "LIVALO", "ATORCAL", "EZZICAD"], "image": ""}, {"id": 82, "category": "機轉、成分", "type": "single", "prompt": "CADUET用來治療降血壓及降血脂，其成分為", "answers": [3], "options": ["Amlodipine10 mg+Atorvastatin 10mg", "Amlodipine10mg+Atorvastatin 5mg", "Amlodipine 5mg+Atorvastatin 10mg", "Amlodipine 5mg+Atorvastatin 20mg"], "image": ""}, {"id": 83, "category": "機轉、成分", "type": "single", "prompt": "下列何者降血脂藥品不含ezetimibe?", "answers": [2], "options": ["AGITIN", "ATOZET", "LINICOR", "EZETROL"], "image": ""}, {"id": 84, "category": "機轉、成分", "type": "single", "prompt": "本院的降血糖藥物中，以下那一個不是屬於SGLT-2 Inhibitor？", "answers": [3], "options": ["CANAGLU", "FORXIGA", "JARDIANCE", "JANUVIA"], "image": ""}, {"id": 85, "category": "機轉、成分", "type": "multi", "prompt": "以下非類固醇消炎止痛藥物，何者成份屬於COX-2 ?", "answers": [1, 3], "options": ["PINTON", "CELEBREX", "TENTON", "ARCOXIA", "ACEO"], "image": ""}]}, "exam3": {"id": "exam3", "title": "3 N~Z排裝藥品資訊", "subtitle": "單選題 29 題／填充題 21 題（全部類別隨機）", "durationMin": 30, "passScore": 80, "totalPick": 50, "rules": [{"mode": "type", "type": "single", "count": 29}, {"mode": "type", "type": "fill", "count": 21}], "questions": [{"id": 1, "category": "機轉、成分", "type": "single", "prompt": "SALAGEN適應症為因頭頸部癌放射線治療造成唾腺功能減低而引起的口乾燥症。SJOGREN'S SYNDROME 所引起的口乾燥症。其成分為?", "answers": [0], "options": ["Pilocarpine", "Cevimeline", "Physostagmine"], "image": ""}, {"id": 2, "category": "機轉、成分", "type": "single", "prompt": "下列何者藥理機轉與NORVASC最接近?", "answers": [0], "options": ["NEDIPIN", "CINTSU", "HERBESSER", "NAKASSER"], "image": ""}, {"id": 3, "category": "機轉、成分", "type": "single", "prompt": "下列何者非NSAID?", "answers": [4], "options": ["PINTON", "NAPOSIN", "TONEC", "ACEO", "TONFUL", "VOREN"], "image": ""}, {"id": 4, "category": "機轉、成分", "type": "single", "prompt": "ULSTOP藥理機轉與下列何者差距較大?", "answers": [0], "options": ["TAKEPRON", "STOGAMET", "VOKER"], "image": ""}, {"id": 5, "category": "認藥(排裝)", "type": "single", "prompt": "下列何者非口溶錠?", "answers": [3], "options": ["OZAPEX", "MIRTAPINE", "ZYPREXA", "SUNPYLON"], "image": ""}, {"id": 6, "category": "認藥(排裝)", "type": "single", "prompt": "下列何者除口服途徑，也可以做為陰道塞劑?", "answers": [0], "options": ["UTROGESTAN", "PROVERA", "POLININ", "PROSTIN"], "image": ""}, {"id": 7, "category": "機轉、成分", "type": "single", "prompt": "治療肺結核的藥物中，何者最可能造成病人尿酸異常?", "answers": [0], "options": ["Pyrazinamide", "Rifampicin", "Isoniazid", "Ethambutol"], "image": ""}, {"id": 8, "category": "機轉、成分", "type": "single", "prompt": "RHIN TAB成分不含下列何者?", "answers": [4], "options": ["Acetaminophen", "Caffeine", "Chlorpheniramine", "Phenylephrine", "Pseudoephedrine"], "image": ""}, {"id": 9, "category": "機轉、成分", "type": "single", "prompt": "RINDERON主成分為何?", "answers": [1], "options": ["Dexamethasone", "Betamethasone", "Prednisolone", "Flumethasone"], "image": ""}, {"id": 10, "category": "適應症", "type": "single", "prompt": "藥袋注意事項\n1)除食道炎病人於餐後使用外，其餘適應症(腹瀉)建議於兩餐之間空腹使用。2)兒童(≧2歲)使用，每袋藥品可與50cc的水或流質食物混合均勻後，按照醫囑每次使用量使用。成人每袋藥品可與半杯水(約120cc)混合均勻後使用。3)本藥具吸附作用，為避免影響其他藥品吸收，建議與其他藥品隔開一段時間使用(至少2小時)。\n與下列何者有關", "answers": [0], "options": ["SMECTA POWDER FOR ORAL SUSP 3 G", "HIDRASEC INFANTS GRANULES FOR ORAL SUSP 10 MG", "SCRAT SUSP 100 MG/ML 10 ML"], "image": ""}, {"id": 11, "category": "機轉、成分", "type": "single", "prompt": "圖片中的藥物機轉與下列何者有關?", "answers": [0], "options": ["SCRAT", "SHECO", "PANTOLOC", "RICH"], "image": "images/c6d2fa4d169584af86f5dbbc87148cd6.png"}, {"id": 12, "category": "適應症", "type": "single", "prompt": "藥袋資訊：\n1)與食物併服可減少胃部不適。2)用藥期間避免飲酒，停用本藥72小時後才能飲用含酒精飲品。3)尿液可能因本藥呈現黃棕色~暗褐色。4)本藥可能干擾某些血液生化檢驗，請告知醫師及醫檢師您在服用本藥。5)不可使用超過醫囑療程，以免引起二度感染。6)第一孕期婦女及授乳者不可服用。\n與下列何者相關?", "answers": [0], "options": ["TRICON SC TAB 250 MG", "TRANSAMIN CAP 250 MG", "TRAMACET FC TAB 37.5 MG/325 MG", "TRILEPTAL FC TAB 300 MG"], "image": ""}, {"id": 13, "category": "適應症", "type": "single", "prompt": "藥袋資訊：\n１．應避免給予過多的劑量而致使高血鈣２．用藥期間請補充水份３．懷孕者請先告知醫師４．避免與毛地黃藥物併用。\n與下列何者相關?", "answers": [0], "options": ["U-CA SOFT CAP 0.25 MCG", "PROCAL TAB 667 MG", "SODIUM BICARBONATE TAB 0.6 GM (7.143mEq/TAB)"], "image": ""}, {"id": 14, "category": "適應症", "type": "single", "prompt": "藥袋資訊：\n1)建議空腹服用，若已習慣飯後服用則不需變更服用方式。2)糖尿病病人，請留意血糖情形。本藥會使低血糖症狀不明顯。3)請勿自行突然停藥，以免症狀反彈變嚴重。4)若有嚴重、過度反應的氣道疾病（如︰氣喘、慢性肺阻塞），應避免使用。\n與下列何者相關?", "answers": [0], "options": ["PROPRANOLOL TAB 10 MG (生達)", "PREDNISOLONE TAB 5 MG (VPP)", "PROGRAF CAP 0.5 MG", "PROCIL TAB 50 MG (PTU)"], "image": ""}, {"id": 15, "category": "適應症", "type": "single", "prompt": "藥袋資訊：\n1)化療或放射線治療前1個小時內服用本藥，空腹或與食物併服皆可。2)用藥前請先告知醫師您所有的用藥及其他病史，尤其是心臟方面疾病。3)若有胸痛、心跳異常或腹脹痛等反應請盡快告訴醫師或就醫。\n與下列何者相關?", "answers": [0], "options": ["SETRON FC TAB 1 MG", "NOVAMIN TAB 5 MG", "VITAMIN B6 TAB 50 MG (BEESIX)"], "image": ""}, {"id": 16, "category": "機轉、成分", "type": "single", "prompt": "下列何者不含Theophylline?", "answers": [2], "options": ["THOIN", "XANTHIUM", "MEPTIN"], "image": ""}, {"id": 17, "category": "機轉、成分", "type": "single", "prompt": "Tacrolimus英文品名為下列何者?", "answers": [0], "options": ["PROGRAF", "SANDIMMUN", "CERTICAN", "RAPAMUNE"], "image": ""}, {"id": 18, "category": "適應症", "type": "single", "prompt": "藥袋資訊：\n1)服用本藥治療期間，應避免服用PDE5抑制劑(如：威而鋼、犀利士、樂威壯等)，以免造成嚴重低血壓。2)嚴重肝障礙或青光眼患者、孕婦或預備懷孕者，請先告知醫師。3)本藥治療期間若出現口腔潰瘍、舌潰瘍、肛門潰瘍及消化道潰瘍等應盡速回診就醫。\n與下列何者相關?", "answers": [0], "options": ["SIGMART TAB 5 MG", "PLETAAL TAB 100 MG", "OLMETEC", "PLEYA"], "image": ""}, {"id": 19, "category": "機轉、成分", "type": "single", "prompt": "使用Carbamazepine可能造成 SJS/TEN，與HLA-B*1502基因型有關，因此使用下列何者須特別留意?", "answers": [0], "options": ["TEGRETOL", "VIMPAT", "BRIVIACT", "ZONEGRAN"], "image": ""}, {"id": 20, "category": "適應症", "type": "single", "prompt": "下列何者適應症為憂鬱症、夜尿?", "answers": [0], "options": ["TOFRANIL", "VALDOXAN", "UFREE", "SUZIN"], "image": ""}, {"id": 21, "category": "機轉、成分", "type": "single", "prompt": "SUZIN成分為Flunarizine，適應症為噁心、眩暈、迷路障礙、暈動病、末梢血管循環障礙，其作用機轉為?", "answers": [0], "options": ["CCB", "ACEI", "ARB", "Beta-Blocker"], "image": ""}, {"id": 22, "category": "適應症", "type": "single", "prompt": "藥袋資訊：\n1)胸悶、胸痛時，先坐好後，含一顆於舌下，5分鐘後若症狀未緩解請儘快至急診就醫(不可自行開車)。2)避光密蓋保存，每次取藥後應盡快將蓋子旋緊。3)開瓶後最多可保存8星期，請記錄開瓶日期。\n與下列何者相關?", "answers": [0], "options": ["NITROSTAT SL TAB 0.6 MG (NITROGLYCERIN)", "NEDIPIN CAP 10 MG", "PLAVIX FC TAB 75 MG", "RYTMONORM TAB 150 MG"], "image": ""}, {"id": 23, "category": "適應症", "type": "single", "prompt": "藥袋資訊：\n1)偏頭痛發生時儘快服用。2)兩劑間應至少間隔2小時以上。3)24小時內服用總量不可超過6顆(30毫克)。4)正在服用MAOI或是停用不足2星期者不可使用本藥。5)若您有心臟疾病、糖尿病、吸煙、高膽固醇、有癲癇病史、肝腎疾病者，使用前務必先開知醫師。6)24小時內避免服用其他類似藥品。\n與下列何者相關?", "answers": [0], "options": ["RIZATAN TAB 5 MG", "NAPOSIN TAB 250 MG", "TROKENDI XR CAP 25 MG"], "image": ""}, {"id": 24, "category": "機轉、成分", "type": "single", "prompt": "下列何者Tramadol含量最高?", "answers": [2], "options": ["WONTRAN", "APO-TRAMADOL/ACET", "TRAMTOR", "TRAMACET"], "image": ""}, {"id": 25, "category": "適應症", "type": "single", "prompt": "藥袋資訊：\n1)請遵照醫師指示服藥及定期做凝血功能測試。2)確認您的所有醫師及牙醫師知道您在使用本藥，尤其是進行手術前或是某些侵入性檢查前。3)女性於服藥期間請避孕。4)授乳，有肝、腎、心臟、糖尿病、感染、出血等疾病或正在服用其他藥品請先告知醫師。5)若身上出現皮膚顏色、溫度變化或瘀青現象請盡快與醫療人員聯絡。6)治療期間勿飲酒或食用大量蔓越莓相關產品。7)每日或每週由食物攝取的維他命K量應大致一樣，以免影響本藥療效。8)本藥與多種藥品間有交互作用，使用新藥前先諮詢醫師或藥師。\n與下列何者相關?", "answers": [0], "options": ["UWARIN TAB 1 MG", "PLAVIX FC TAB 75 MG", "PRADAXA CAP 110 MG", "XARELTO"], "image": ""}, {"id": 26, "category": "適應症", "type": "single", "prompt": "藥袋資訊：\n1)每日早上服用一次，可空腹服用或與食物併服。藥錠應整粒吞服，不可壓碎、切割或咀嚼。2)本藥治療期間請飲用足夠水分(以避免泌尿生殖道感染及低血壓)。3)中度以上腎功能不良者(eGFR＜45 mL/min/1.73 m(2))、末期腎病變及透析者不可使用本藥。\n與下列何者相關?", "answers": [0], "options": ["QTERN FC TAB 5 MG/10 MG", "TRAJENTA FC TAB 5 MG", "QUELIP"], "image": ""}, {"id": 27, "category": "適應症", "type": "single", "prompt": "藥袋資訊：\n1)限吸入使用。正確用法請參考內附說明書或詢問藥師。2)為了更好的療效，請每日於固定時間使用本藥。3)若原本就有使用支氣管擴張吸入劑者，請於使用本藥前使用。4)請確實依醫囑使用，勿自行停藥。\n與下列何者相關?", "answers": [0], "options": ["RELENZA", "TAMIFLU", "MOLNUPIRAVIR", "PAXLOVID"], "image": ""}, {"id": 28, "category": "適應症", "type": "single", "prompt": "藥袋資訊：\n1)可與食物或牛奶併服以減少腸胃刺激。請在白天服用，以免影響夜間睡眠。2)無尿，對本藥成份有過敏史者不可使用本藥；曾對其他磺胺藥物過敏者須小心使用。3)本藥有光敏感性，使用本藥期間請注意防曬。\n與下列何者相關?", "answers": [0], "options": ["ROSIS TAB 40 MG", "SPIRONOLACTONE TAB 25 MG", "TANATRIL TAB 10 MG", "UROSIN FC TAB 100 MG"], "image": ""}, {"id": 29, "category": "機轉、成分", "type": "single", "prompt": "Ubidecarenone又稱Coenzyme-Q10 ，為心衰竭之輔助治療用藥。院內英文品名為?", "answers": [0], "options": ["NEUQUINON", "NEBILET", "NIMOTOP", "NAKAMIDE"], "image": ""}, {"id": 30, "category": "包裝量(排)", "type": "fill", "prompt": "SPORANOX CAP 100 MG「一排」有 [____] 顆", "answers": ["14"], "options": [], "image": ""}, {"id": 31, "category": "包裝量(排)", "type": "fill", "prompt": "STILNOX FC TAB 10MG「一排」有 [____] 顆", "answers": ["14"], "options": [], "image": ""}, {"id": 32, "category": "包裝量(排)", "type": "fill", "prompt": "VALTREX TAB 「一排」有 [____] 顆", "answers": ["14"], "options": [], "image": ""}, {"id": 33, "category": "包裝量(排)", "type": "fill", "prompt": "PLAVIX 75MG TAB「一排」有 [____] 顆", "answers": ["14"], "options": [], "image": ""}, {"id": 34, "category": "包裝量(排)", "type": "fill", "prompt": "RITALIN TAB「一排」有 [____] 顆", "answers": ["15"], "options": [], "image": ""}, {"id": 35, "category": "包裝量(排)", "type": "fill", "prompt": "STILNOX CR TAB 6.25 MG「一排」有 [____] 顆", "answers": ["14"], "options": [], "image": ""}, {"id": 36, "category": "包裝量(排)", "type": "fill", "prompt": "XELJANZ FC TAB 5 MG「一排」有 [____] 顆", "answers": ["14"], "options": [], "image": ""}, {"id": 37, "category": "包裝量(排)", "type": "fill", "prompt": "URIEF CAP 4 MG 「一排」有 [____] 顆", "answers": ["14"], "options": [], "image": ""}, {"id": 38, "category": "包裝量(排)", "type": "fill", "prompt": "TANATRIL TAB「一排」有 [____] 顆", "answers": ["14"], "options": [], "image": ""}, {"id": 39, "category": "包裝量(排)", "type": "fill", "prompt": "ZYPREXA ZYDIS OD TAB 5 MG「一排」有 [____] 顆", "answers": ["7"], "options": [], "image": ""}, {"id": 40, "category": "包裝量(排)", "type": "fill", "prompt": "PROSCAR TAB 5 MG「一排」有 [____] 顆", "answers": ["15"], "options": [], "image": ""}, {"id": 41, "category": "包裝量(排)", "type": "fill", "prompt": "SANDIMMUN NEORAL CAP「一排」有 [____] 顆", "answers": ["5"], "options": [], "image": ""}, {"id": 42, "category": "包裝量(排)", "type": "fill", "prompt": "PARIET EFC TAB 20 MG「一排」有 [____] 顆", "answers": ["7"], "options": [], "image": ""}, {"id": 43, "category": "包裝量(排)", "type": "fill", "prompt": "PAXLOVID TAB 150 MG/100 MG「一排」有 [____] 劑量", "answers": ["2"], "options": [], "image": ""}, {"id": 44, "category": "包裝量(排)", "type": "fill", "prompt": "QTERN FC TAB 5 MG/10 MG「一排」有 [____] 顆", "answers": ["14"], "options": [], "image": ""}, {"id": 45, "category": "包裝量(排)", "type": "fill", "prompt": "QUELIP XR TAB 200 MG「一排」有 [____] 顆", "answers": ["7"], "options": [], "image": ""}, {"id": 46, "category": "包裝量(排)", "type": "fill", "prompt": "REPAGLINIDE TAB 1 MG「一排」有 [____] 顆", "answers": ["15"], "options": [], "image": ""}, {"id": 47, "category": "包裝量(排)", "type": "fill", "prompt": "REQUIP FC TAB 2 MG「一排」有 [____] 顆", "answers": ["4"], "options": [], "image": ""}, {"id": 48, "category": "包裝量(排)", "type": "fill", "prompt": "RICH CAP 30 MG「一排」有 [____] 顆", "answers": ["7"], "options": [], "image": ""}, {"id": 49, "category": "包裝量(排)", "type": "fill", "prompt": "RIVOTRIL TAB 2 MG「一排」有 [____] 顆", "answers": ["15"], "options": [], "image": ""}, {"id": 50, "category": "包裝量(排)", "type": "fill", "prompt": "RIZATAN TAB 5 MG「一排」有 [____] 顆", "answers": ["10"], "options": [], "image": ""}, {"id": 51, "category": "包裝量(排)", "type": "fill", "prompt": "NILASEN TAB 24 MG「一排」有 [____] 顆", "answers": ["20"], "options": [], "image": ""}, {"id": 52, "category": "包裝量(完整包裝)", "type": "fill", "prompt": "REQUIP PD PR FC TAB 8 MG (***)「一盒或一瓶(完整包裝)」有 [____] 顆", "answers": ["28"], "options": [], "image": ""}, {"id": 53, "category": "包裝量(完整包裝)", "type": "fill", "prompt": "NEXAVAR「一盒或一瓶(完整包裝)」有 [____] 顆", "answers": ["60"], "options": [], "image": ""}, {"id": 54, "category": "包裝量(完整包裝)", "type": "fill", "prompt": "THADO 50MG CAP「一盒或一瓶(完整包裝)」有 [____] 顆", "answers": ["60"], "options": [], "image": ""}, {"id": 55, "category": "包裝量(完整包裝)", "type": "fill", "prompt": "PANTOLOC EFC TAB「一盒或一瓶(完整包裝)」有 [____] 顆", "answers": ["14"], "options": [], "image": ""}, {"id": 56, "category": "包裝量(完整包裝)", "type": "fill", "prompt": "SCRAT SUSP「一盒或一瓶(完整包裝)」有 [____] 顆", "answers": ["40"], "options": [], "image": ""}, {"id": 57, "category": "包裝量(完整包裝)", "type": "fill", "prompt": "TOPAMAX SPRINKLE CAP 25 MG「一盒或一瓶(完整包裝)」有 [____] 顆", "answers": ["60"], "options": [], "image": ""}]}};
+const STORAGE_RECORDS_KEY = 'tsgh_opd_all_exam_records_v1';
+const STORAGE_PWD_KEY = 'tsgh_opd_admin_pwd_v1';
 
-const EXAM_RULES = {
-  '藥包機裸錠': 15,
-  '少用品項': 5,
-  '常用品項': 35
-};
-const EXAM_DURATION_SEC = 20 * 60; // 20 分鐘
-const PASS_SCORE = 80;
-const STORAGE_RECORDS_KEY = 'tsgh_exam_records_v2';
-const STORAGE_PWD_KEY = 'tsgh_exam_admin_pwd_v2';
-
+let selectedExamId = null;
 let currentQuestions = [];
 let currentStudent = '';
 let examActive = false;
 let examStartTime = 0;
-let remainingSec = EXAM_DURATION_SEC;
+let remainingSec = 0;
 let timerInterval = null;
 let autoSubmitted = false;
 
@@ -380,39 +446,98 @@ function shuffle(arr) {
   return a;
 }
 
-function pickQuestions() {
-  let picked = [];
-  for (const [cat, count] of Object.entries(EXAM_RULES)) {
-    const pool = shuffle(QUESTION_BANK.filter(q => q.category === cat));
-    picked = picked.concat(pool.slice(0, count));
-  }
-  return shuffle(picked);
-}
-
-function normalizeAnswer(str) {
-  return (str || '').toString().trim().toLowerCase().replace(/\s+/g, ' ');
-}
-
 function formatDuration(sec) {
   const m = Math.floor(sec / 60);
   const s = sec % 60;
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
+function normalizeAnswer(str) {
+  return (str || '').toString().trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
 function showView(name) {
-  ['viewHome', 'viewExam', 'viewResult', 'viewAdmin'].forEach(v => el(v).classList.add('hidden'));
+  ['viewHub', 'viewExamIntro', 'viewExam', 'viewResult', 'viewAdmin'].forEach(v => el(v).classList.add('hidden'));
   el(name).classList.remove('hidden');
   el('timerDisplay').classList.toggle('hidden', name !== 'viewExam');
-  el('btnBackHome').classList.toggle('hidden', name === 'viewHome' || name === 'viewExam');
+  el('btnBackHub').classList.toggle('hidden', name === 'viewHub' || name === 'viewExam');
+  if (name === 'viewHub') {
+    el('headerTitle').textContent = '內湖門診藥局 - 線上測驗中心';
+  }
+}
+
+function renderHub() {
+  const grid = el('examGrid');
+  grid.innerHTML = '';
+  Object.values(EXAMS).forEach(exam => {
+    const card = document.createElement('div');
+    card.className = 'exam-card';
+    card.innerHTML = `
+      <div>
+        <h3>${exam.title}</h3>
+        <div style="margin-bottom:8px;">
+          <span class="badge-tag">抽題 ${exam.totalPick} 題</span>
+          <span class="badge-tag">${exam.durationMin} 分鐘</span>
+          <span class="badge-tag">${exam.passScore} 分及格</span>
+        </div>
+        <div class="exam-meta">${exam.subtitle}<br>題庫總數：${exam.questions.length} 題</div>
+      </div>
+      <button class="btn btn-primary" data-examid="${exam.id}">進入測驗</button>
+    `;
+    card.querySelector('button').addEventListener('click', () => openExamIntro(exam.id));
+    grid.appendChild(card);
+  });
+}
+
+function openExamIntro(examId) {
+  selectedExamId = examId;
+  const exam = EXAMS[examId];
+  el('headerTitle').textContent = exam.title;
+  el('introTitle').textContent = exam.title;
+  el('introPick').innerHTML = `共 <strong>${exam.totalPick} 題</strong>（全部一頁）<br>${exam.subtitle}`;
+  el('introPass').textContent = exam.passScore;
+  el('introDuration').textContent = exam.durationMin;
+  el('homeError').classList.add('hidden');
+  showView('viewExamIntro');
+}
+
+function pickQuestions(exam) {
+  let picked = [];
+  for (const rule of exam.rules) {
+    if (rule.count <= 0) continue;
+    let pool = [];
+    if (rule.mode === 'category_type') {
+      pool = exam.questions.filter(q => q.category === rule.category && q.type === rule.type);
+    } else if (rule.mode === 'type') {
+      pool = exam.questions.filter(q => q.type === rule.type);
+    } else {
+      pool = exam.questions.slice();
+    }
+    picked = picked.concat(shuffle(pool).slice(0, rule.count));
+  }
+  picked = shuffle(picked);
+  return picked.map(q => {
+    if (q.type === 'single' || q.type === 'multi') {
+      const optsWithFlag = q.options.map((text, idx) => ({
+        text,
+        isCorrect: q.answers.includes(idx)
+      }));
+      return { ...q, shuffledOptions: shuffle(optsWithFlag) };
+    }
+    return { ...q };
+  });
 }
 
 function updateAnsweredCount() {
   let answered = 0;
   currentQuestions.forEach((q, qIdx) => {
-    const inputs = document.querySelectorAll(`[data-qidx="${qIdx}"]`);
-    let hasAny = false;
-    inputs.forEach(inp => { if (inp.value.trim()) hasAny = true; });
-    if (hasAny) answered++;
+    if (q.type === 'fill') {
+      const inputs = document.querySelectorAll(`input[data-qidx="${qIdx}"]`);
+      if (Array.from(inputs).some(inp => inp.value.trim())) answered++;
+    } else {
+      const checked = document.querySelectorAll(`input[name="q_${qIdx}"]:checked`);
+      if (checked.length > 0) answered++;
+    }
   });
   el('examAnswered').textContent = answered;
 }
@@ -423,10 +548,10 @@ function renderExam() {
   currentQuestions.forEach((q, qIdx) => {
     const card = document.createElement('div');
     card.className = 'q-card';
-
+    const typeLabel = q.type === 'single' ? '單選' : (q.type === 'multi' ? '複選' : '填充');
     const meta = document.createElement('div');
     meta.className = 'q-meta';
-    meta.innerHTML = `<span class="q-num">第 ${qIdx + 1} 題</span><span class="q-cat">${q.category}</span>`;
+    meta.innerHTML = `<div><span class="q-num">第 ${qIdx + 1} 題</span><span class="q-type">${typeLabel}</span></div><span class="q-cat">${q.category}</span>`;
     card.appendChild(meta);
 
     if (q.image) {
@@ -440,23 +565,48 @@ function renderExam() {
       card.appendChild(imgWrap);
     }
 
-    const promptDiv = document.createElement('div');
-    promptDiv.className = 'q-prompt';
-    const parts = q.prompt.split('[____]');
-    parts.forEach((part, pIdx) => {
-      promptDiv.appendChild(document.createTextNode(part));
-      if (pIdx < parts.length - 1) {
+    if (q.type === 'fill') {
+      const promptDiv = document.createElement('div');
+      promptDiv.className = 'q-prompt';
+      const parts = q.prompt.split('[____]');
+      parts.forEach((part, pIdx) => {
+        promptDiv.appendChild(document.createTextNode(part));
+        if (pIdx < parts.length - 1) {
+          const inp = document.createElement('input');
+          inp.type = 'text';
+          inp.className = 'blank-input';
+          inp.setAttribute('data-qidx', qIdx);
+          inp.setAttribute('data-bidx', pIdx);
+          inp.placeholder = `空格 ${pIdx + 1}`;
+          inp.addEventListener('input', updateAnsweredCount);
+          promptDiv.appendChild(inp);
+        }
+      });
+      card.appendChild(promptDiv);
+    } else {
+      const promptDiv = document.createElement('div');
+      promptDiv.className = 'q-prompt';
+      promptDiv.textContent = q.prompt;
+      card.appendChild(promptDiv);
+
+      const optList = document.createElement('div');
+      optList.className = 'opt-list';
+      q.shuffledOptions.forEach((opt, oIdx) => {
+        const label = document.createElement('label');
+        label.className = 'opt-item';
         const inp = document.createElement('input');
-        inp.type = 'text';
-        inp.className = 'blank-input';
-        inp.setAttribute('data-qidx', qIdx);
-        inp.setAttribute('data-bidx', pIdx);
-        inp.placeholder = `空格 ${pIdx + 1}`;
-        inp.addEventListener('input', updateAnsweredCount);
-        promptDiv.appendChild(inp);
-      }
-    });
-    card.appendChild(promptDiv);
+        inp.type = q.type === 'single' ? 'radio' : 'checkbox';
+        inp.name = `q_${qIdx}`;
+        inp.value = oIdx;
+        inp.addEventListener('change', updateAnsweredCount);
+        const span = document.createElement('span');
+        span.textContent = opt.text;
+        label.appendChild(inp);
+        label.appendChild(span);
+        optList.appendChild(label);
+      });
+      card.appendChild(optList);
+    }
     container.appendChild(card);
   });
   el('examTotalQ').textContent = currentQuestions.length;
@@ -471,9 +621,10 @@ function startExam() {
     return;
   }
   el('homeError').classList.add('hidden');
+  const exam = EXAMS[selectedExamId];
   currentStudent = name;
-  currentQuestions = pickQuestions();
-  remainingSec = EXAM_DURATION_SEC;
+  currentQuestions = pickQuestions(exam);
+  remainingSec = exam.durationMin * 60;
   examStartTime = Date.now();
   examActive = true;
   autoSubmitted = false;
@@ -493,12 +644,10 @@ function startExam() {
   }, 1000);
 }
 
-function checkQuestionCorrect(q, userVals) {
-  // 每個空格可能有多種寫法（以 | 分隔）
+function checkFillCorrect(q, userVals) {
   const expected = q.answers.map(a => a.split('|').map(x => normalizeAnswer(x)));
   if (expected.length === 0) return true;
   if (userVals.length !== expected.length) return false;
-  // 不考慮順序比對（相容原題庫設定）
   const used = new Array(expected.length).fill(false);
   for (let i = 0; i < userVals.length; i++) {
     const u = normalizeAnswer(userVals[i]);
@@ -521,18 +670,31 @@ function finishExam(reason = '手動交卷') {
   examActive = false;
   clearInterval(timerInterval);
 
+  const exam = EXAMS[selectedExamId];
   const elapsedSec = Math.max(1, Math.round((Date.now() - examStartTime) / 1000));
   let correctCount = 0;
   const reviewHtml = [];
 
   currentQuestions.forEach((q, qIdx) => {
-    const inputs = Array.from(document.querySelectorAll(`[data-qidx="${qIdx}"]`));
-    const userVals = inputs.map(inp => inp.value.trim());
-    const isOk = checkQuestionCorrect(q, userVals);
-    if (isOk) correctCount++;
+    let isOk = false;
+    let userDisplay = '';
+    let ansDisplay = '';
 
-    const ansDisplay = q.answers.join(' ／ ');
-    const userDisplay = userVals.length ? userVals.map(v => v || '（未作答）').join(' ／ ') : '（未作答）';
+    if (q.type === 'fill') {
+      const inputs = Array.from(document.querySelectorAll(`input[data-qidx="${qIdx}"]`));
+      const userVals = inputs.map(inp => inp.value.trim());
+      isOk = checkFillCorrect(q, userVals);
+      userDisplay = userVals.length ? userVals.map(v => v || '（未作答）').join(' ／ ') : '（未作答）';
+      ansDisplay = q.answers.join(' ／ ');
+    } else {
+      const checked = Array.from(document.querySelectorAll(`input[name="q_${qIdx}"]:checked`)).map(i => Number(i.value));
+      const correctIdx = q.shuffledOptions.map((o, i) => o.isCorrect ? i : -1).filter(i => i >= 0);
+      isOk = checked.length === correctIdx.length && checked.every(v => correctIdx.includes(v));
+      userDisplay = checked.length ? checked.map(i => q.shuffledOptions[i].text).join('、') : '（未作答）';
+      ansDisplay = correctIdx.map(i => q.shuffledOptions[i].text).join('、');
+    }
+
+    if (isOk) correctCount++;
     const imgHtml = q.image ? `<div class="q-img-wrap" style="max-width:340px;"><img src="${q.image}" alt="Q${qIdx+1}"></div>` : '';
 
     reviewHtml.push(`
@@ -553,10 +715,12 @@ function finishExam(reason = '手動交卷') {
 
   const totalQ = currentQuestions.length;
   const score = totalQ > 0 ? Math.round((correctCount / totalQ) * 100) : 0;
-  const passed = score >= PASS_SCORE;
+  const passed = score >= exam.passScore;
 
-  const prevCount = getRecords().filter(r => r.name === currentStudent).length;
+  const prevCount = getRecords().filter(r => r.examId === exam.id && r.name === currentStudent).length;
   saveRecord({
+    examId: exam.id,
+    examTitle: exam.title,
     name: currentStudent,
     attempt: prevCount + 1,
     timestamp: new Date().toLocaleString('zh-TW'),
@@ -570,12 +734,12 @@ function finishExam(reason = '手動交卷') {
 
   const banner = el('resultBanner');
   banner.className = 'result-banner ' + (passed ? 'result-pass' : 'result-fail');
-  el('resultTitle').textContent = `${currentStudent} 測驗完成`;
+  el('resultTitle').textContent = `${currentStudent} — ${exam.title} 測驗完成`;
   el('resultMeta').textContent = `答對 ${correctCount} / ${totalQ} 題｜作答時間：${formatDuration(elapsedSec)}｜第 ${prevCount + 1} 次作答`;
   el('resultReason').textContent = reason === '手動交卷' ? '' : `交卷原因：${reason}`;
   el('resultScore').textContent = score;
   el('resultPassBadge').innerHTML = passed
-    ? '<span class="badge badge-pass">通過（≥80分）</span>'
+    ? `<span class="badge badge-pass">通過（≥${exam.passScore}分）</span>`
     : '<span class="badge badge-fail">未通過</span>';
   el('resultReviewContainer').innerHTML = reviewHtml.join('');
 
@@ -583,7 +747,7 @@ function finishExam(reason = '手動交卷') {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-// 視窗控制：一偵測到切換分頁或視窗失焦即自動交卷
+// 視窗控制：偵測到切換分頁或視窗失焦即自動交卷
 document.addEventListener('visibilitychange', () => {
   if (examActive && document.hidden) {
     finishExam('違規切換分頁／視窗，已自動交卷');
@@ -597,17 +761,23 @@ window.addEventListener('blur', () => {
 
 // 導師後台
 function renderAdmin() {
+  const examFilter = el('adminExamFilter').value;
   const keyword = el('adminSearch').value.trim().toLowerCase();
-  const records = getRecords().filter(r => r.name.toLowerCase().includes(keyword));
+  const records = getRecords().filter(r => {
+    const matchExam = examFilter === 'all' || r.examId === examFilter;
+    const matchName = r.name.toLowerCase().includes(keyword);
+    return matchExam && matchName;
+  });
   const tbody = el('adminTableBody');
   tbody.innerHTML = '';
 
   if (records.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--muted);">尚無作答紀錄</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color:var(--muted);">尚無作答紀錄</td></tr>';
   } else {
     records.forEach(r => {
       const tr = document.createElement('tr');
       tr.innerHTML = `
+        <td>${r.examTitle}</td>
         <td><strong>${r.name}</strong></td>
         <td>第 ${r.attempt} 次</td>
         <td>${r.timestamp}</td>
@@ -620,16 +790,15 @@ function renderAdmin() {
       tbody.appendChild(tr);
     });
   }
-  const totalCount = getRecords().length;
-  el('adminSummary').textContent = `總紀錄筆數：${totalCount} 筆`;
+  el('adminSummary').textContent = `顯示 ${records.length} / 總共 ${getRecords().length} 筆`;
 }
 
 function exportAdminCsv() {
   const records = getRecords();
   if (!records.length) { alert('目前沒有紀錄可匯出'); return; }
-  const header = ['學員姓名', '作答次數', '日期時間', '作答秒數', '答對題數', '總題數', '分數', '通過狀態', '交卷原因'];
+  const header = ['考試名稱', '學員姓名', '作答次數', '日期時間', '作答秒數', '答對題數', '總題數', '分數', '通過狀態', '交卷原因'];
   const rows = records.map(r => [
-    `"${r.name}"`, r.attempt, `"${r.timestamp}"`, r.durationSec, r.correct, r.total, r.score,
+    `"${r.examTitle}"`, `"${r.name}"`, r.attempt, `"${r.timestamp}"`, r.durationSec, r.correct, r.total, r.score,
     r.passed ? '通過' : '未通過', `"${r.reason}"`
   ].join(','));
   const csv = '\uFEFF' + header.join(',') + '\n' + rows.join('\n');
@@ -637,22 +806,24 @@ function exportAdminCsv() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = '測驗作答紀錄.csv';
+  a.download = '內湖門診藥局_全部測驗作答紀錄.csv';
   a.click();
   URL.revokeObjectURL(url);
 }
 
-// 事件綁定
+// 初始化與事件綁定
+renderHub();
 el('btnStartExam').addEventListener('click', startExam);
+el('btnCancelIntro').addEventListener('click', () => showView('viewHub'));
+el('btnBackHub').addEventListener('click', () => showView('viewHub'));
+el('btnResultToHub').addEventListener('click', () => showView('viewHub'));
+el('btnRetry').addEventListener('click', () => openExamIntro(selectedExamId));
 el('btnSubmitExam').addEventListener('click', () => {
   if (confirm('確定要交卷嗎？')) finishExam('手動交卷');
 });
 el('btnSubmitExamBottom').addEventListener('click', () => {
   if (confirm('確定要交卷嗎？')) finishExam('手動交卷');
 });
-el('btnRetry').addEventListener('click', () => showView('viewHome'));
-el('btnBackHome').addEventListener('click', () => showView('viewHome'));
-
 el('btnOpenAdmin').addEventListener('click', () => {
   if (examActive) {
     alert('測驗進行中無法開啟導師後台！');
@@ -677,6 +848,7 @@ el('btnConfirmPwd').addEventListener('click', () => {
 el('pwdInput').addEventListener('keydown', e => {
   if (e.key === 'Enter') el('btnConfirmPwd').click();
 });
+el('adminExamFilter').addEventListener('change', renderAdmin);
 el('adminSearch').addEventListener('input', renderAdmin);
 el('btnExportCsv').addEventListener('click', exportAdminCsv);
 el('btnClearRecords').addEventListener('click', () => {
